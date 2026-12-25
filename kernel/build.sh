@@ -1,0 +1,40 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
+# Copyright (c) 2026 OpenStick Fusion contributors
+# Run in a disposable native arm64 Linux workspace. No installation or devices.
+set -eu
+[ "$#" = 2 ] || { echo 'Usage: sh kernel/build.sh INPUTS NEW_DIRECTORY' >&2; exit 2; }
+[ "$(uname -sm)" = "Linux aarch64" ] || exit 2
+here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+inputs=$(CDPATH='' cd -- "$1" && pwd)
+mkdir -m 700 -- "$2"
+work=$(CDPATH='' cd -- "$2" && pwd)
+python3 -B "$here/prepare.py" "$inputs" "$work/delta"
+mkdir "$work/linux" "$work/artifacts"
+cd "$work/linux"
+tar -xmJf "$inputs/linux-6.18.71.tar.xz" --strip-components=1
+export LC_ALL=C TZ=UTC ARCH=arm64 KBUILD_BUILD_USER=lab KBUILD_BUILD_HOST=arm64
+export KBUILD_BUILD_TIMESTAMP='2026-12-25 00:00:00 UTC' KBUILD_BUILD_VERSION=1
+d=arch/arm64/boot/dts/qcom
+cp "$here/fusion.dts" "$d/msm8916-thwc-ufi001c-fusion.dts"
+echo 'dtb-$(CONFIG_ARCH_QCOM) += msm8916-thwc-ufi001c-fusion.dtb' >> "$d/Makefile"
+for name in main.c smd.c txrx.c; do
+    cp "$work/delta/$name" "drivers/net/wireless/ath/wcn36xx/$name"
+done
+cp "$here/fusion.config" .config
+make olddefconfig
+test "$(make -s kernelrelease)" = 6.18.71-ufi-fusion2
+for f in IP_MULTIPLE_TABLES IPV6_MULTIPLE_TABLES FIB_RULES CFS_BANDWIDTH USB_CONFIGFS_MASS_STORAGE USB_F_MASS_STORAGE USB_CONFIGFS_ACM USB_F_ACM DEVTMPFS CGROUPS FHANDLE BLK_DEV_LOOP EXT4_FS OVERLAY_FS TMPFS_XATTR MMC_SDHCI_MSM USB_CHIPIDEA_MSM; do
+    grep -qx "CONFIG_$f=y" .config || { echo "missing $f" >&2; exit 1; }
+done
+grep -qx 'CONFIG_CMDLINE=""' .config
+make -j"${JOBS:-4}" Image qcom/msm8916-thwc-ufi001c-fusion.dtb modules
+out="$work/artifacts"
+cp arch/arm64/boot/Image "$out/Image"
+cp "$d/msm8916-thwc-ufi001c-fusion.dtb" "$out/board.dtb"
+cp drivers/net/tun.ko drivers/usb/gadget/udc/dummy_hcd.ko drivers/usb/class/cdc-acm.ko "$out/"
+cp .config "$out/config"
+cp modules.order modules.builtin modules.builtin.modinfo "$out/"
+sed 's/\.o$/.ko/' modules.order > "$work/ko-list"
+tar -czf "$out/modules.tar.gz" -T "$work/ko-list"
+echo "Built $out"

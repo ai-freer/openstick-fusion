@@ -1,0 +1,59 @@
+{
+  "target": "UFI001C-compatible",
+  "units": 1,
+  "diagnostics": {
+    "kernel": "6.18.71-ufi-fusion2",
+    "board": "thwc,ufi001c",
+    "MemTotal_KiB": "2025456",
+    "DT_memory_MiB": "2048",
+    "MPSS": "DISABLED",
+    "WCNSS_DT": "ENABLED",
+    "WiFi": "NOT_STARTED",
+    "TUN": "GETFEATURES_OK",
+    "ACM_config": "OK",
+    "bytes": "31268536320",
+    "sector": "512",
+    "storage": "READ_ONLY",
+    "GPT_primary": "OK",
+    "GPT_backup": "OK",
+    "GPT_pair": "OK",
+    "layout_p11_p12_p14_p15": "OK",
+    "boot0_ro": "YES",
+    "boot1_ro": "YES",
+    "UDC": "BOUND"
+  },
+  "rescue_matching_ranges": [
+    {
+      "region": "USER",
+      "offset": 0,
+      "bytes": 17408
+    },
+    {
+      "region": "USER",
+      "offset": 31268519424,
+      "bytes": 16896
+    },
+    {
+      "region": "USER",
+      "offset": 268435456,
+      "bytes": 1048576
+    },
+    {
+      "region": "USER",
+      "offset": 269484032,
+      "bytes": 67108864
+    },
+    {
+      "region": "BOOT0",
+      "offset": 0,
+      "bytes": 4194304
+    },
+    {
+      "region": "BOOT1",
+      "offset": 0,
+      "bytes": 4194304
+    }
+  ],
+  "operator_observation_days": 13,
+  "continuous_monitoring": false
+}

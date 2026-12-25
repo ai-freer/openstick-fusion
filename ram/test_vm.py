@@ -1,0 +1,77 @@
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
+# Copyright (c) 2026 OpenStick Fusion contributors
+"""Offline VM selection and accounting checks. No image, compiler or QEMU needed."""
+import argparse
+from contextlib import redirect_stdout
+from io import StringIO
+from pathlib import Path
+import subprocess
+import sys
+from unittest.mock import patch
+import vm
+
+if not __debug__:
+    raise RuntimeError('enable Python assertions')
+
+
+def args(only=None,usb=None,control=False):
+    return argparse.Namespace(folder=Path('unused'),only=only,usb=usb,control=control)
+
+
+# Invalid selections must fail before opening images or starting a partial run.
+for options,error in [
+    (['--only','USB_ONE'],'require --usb'),
+    (['--only','GOOD','USB_THREE'],'require --usb'),
+    (['--only','USB_DIAG','--only','GOOD'],'require --usb'),
+    (['--control','--only','USB_ONE'],'cannot use --control'),
+    (['--control','--usb','unused'],'cannot be combined'),
+]:
+    cmd=[sys.executable,'-B',Path(vm.__file__),'unused',*options]
+    result=subprocess.run(cmd,capture_output=True,text=True)
+    assert result.returncode!=0 and not result.stdout and error in result.stderr,options
+    print('PASS rejected',' '.join(options))
+
+with patch.object(Path,'is_file',return_value=False):
+    for request,reason in [(args([]),'no VM cases'),(args(usb=Path('unused')),'missing --usb module')]:
+        try:
+            vm.plan_cases(request)
+        except ValueError as error:
+            assert reason in str(error)
+        else:
+            raise AssertionError(reason)
+
+with patch.object(Path,'is_file',return_value=True):
+    for request,counts in [(args(),[6,9]),(args(control=True),[6,9]),
+                           (args(usb=Path('unused')),[8,10]),(args(['GOOD']),[0,1])]:
+        plan=vm.plan_cases(request)
+        assert [len(plan[role]) for role in vm.ROLES]==counts
+    mixed=vm.plan_cases(args(['USB_ONE','GOOD'],Path('unused')))
+    assert mixed=={'rescue':['USB_ONE'],'diagnostics':['GOOD']}
+print('PASS VM plans and module preflight')
+
+# DELIVERY selects two distinct tests. Keep the historical PASS line format.
+out=StringIO()
+with (patch.object(vm,'control_image',return_value=b''),
+      patch.object(vm,'split',return_value=(b'',b'',b'','')),
+      patch.object(vm,'release',return_value=vm.CONTROL),
+      patch.object(vm,'launch') as launch,
+      patch.object(vm,'check_diagnostics'),patch.object(vm,'check_rescue'),
+      redirect_stdout(out)):
+    vm.run(args(['DELIVERY'],control=True))
+assert launch.call_count==2
+lines=out.getvalue().splitlines()
+assert lines[0]=='PLAN 2 rescue=1 diagnostics=1'
+assert [s for s in lines if s.startswith('PASS ')]==[
+    f'PASS {vm.CONTROL} {role} DELIVERY 256' for role in vm.ROLES]
+assert lines[-1]=='SUMMARY passed=2/2 rescue=1/1 diagnostics=1/1'
+
+out=StringIO()
+with patch.object(vm,'run_cases'),redirect_stdout(out):
+    try:
+        vm.run(args(['GOOD']))
+    except RuntimeError as error:
+        assert 'incomplete' in str(error)
+    else:
+        raise AssertionError('silent skip')
+assert 'SUMMARY passed=0/1 rescue=0/0 diagnostics=0/1' in out.getvalue()
+print('PASS role counts and incomplete run rejection')

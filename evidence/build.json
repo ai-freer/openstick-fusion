@@ -1,0 +1,34 @@
+{
+  "Image": {
+    "bytes": 16242696,
+    "sha256": "9d57226a42418c52ce5d4cf2cf01a89796214e6b7899890c5502669f70b84495"
+  },
+  "board.dtb": {
+    "bytes": 49793,
+    "sha256": "d823fc6435775e68da7ef318fe7a51a100aa61a78140942755260fef72ff1ba4"
+  },
+  "config": {
+    "bytes": 189895,
+    "sha256": "478d6a50f358b2125d4c2b626469ca663bfde1d2ebee045158bffffd06018534"
+  },
+  "tun.ko": {
+    "bytes": 81152,
+    "sha256": "240d0c17e4464e10cdc070fc26635902db94e83210821611716817ce7824ea7f"
+  },
+  "dummy_hcd.ko": {
+    "bytes": 39344,
+    "sha256": "96ae3ffd895484dc622f787a8d4d52f240040d1d4ad11a2ec98788e522d35671"
+  },
+  "cdc-acm.ko": {
+    "bytes": 51640,
+    "sha256": "67ecf5506aaaf4a8ca865b0ab46fb977e95bab2c126e3d35b741f0d5faa1202f"
+  },
+  "fusion-6.18.71-ufi-fusion2-diagnostics.img": {
+    "bytes": 7231488,
+    "sha256": "6572653a2598558307f1c9a07778dd30a7e70a7f01c86935cc4b63eab8257301"
+  },
+  "fusion-6.18.71-ufi-fusion2-rescue.img": {
+    "bytes": 7200768,
+    "sha256": "5cead1f4188f58f1cf417cd49fc2ef4d912b662a1324b8eaecb3fc11c9720184"
+  }
+}

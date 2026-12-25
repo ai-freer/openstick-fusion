@@ -1,0 +1,22 @@
+{
+  "scope": "historical_summary",
+  "debian_vm": {
+    "debian": "13.8",
+    "test_root_packages": 115,
+    "kernels": [
+      {"release": "6.12.112-ufi-lab", "modules": 256, "systemd_udev": true, "tun_created": true, "rule4": false, "rule6": false, "cpu_max_visible": false},
+      {"release": "6.18.71-ufi-fusion2", "modules": 262, "systemd_udev": true, "tun_created": true, "rule4": true, "rule6": true, "cpu_max_visible": true}
+    ]
+  },
+  "ram_control": {"release": "6.12.112-ufi-stable", "role": "original_helio"},
+  "physical": {
+    "units": 1,
+    "full_cold_capture_kernel": "5.15",
+    "fusion2_readback_ranges": 6,
+    "radio_in_separate_ram_environment": {"association": true, "dhcp": true, "gateway": true, "reconnect": true},
+    "trial_returned_to_old_os_before_default_change": true,
+    "wall_boot": {"cold_start": true, "host_attached": false, "active_units": 17, "restart_counters": 16, "observed_restarts": 0},
+    "later_probe": {"valid_fragments": [189, 218], "http_status": 405, "reachability_only": true},
+    "physical_restore_tested": false
+  }
+}
