@@ -14,7 +14,7 @@ MANIFEST = "MANIFEST.sha256"
 FILES = set("""
 .gitignore ACKNOWLEDGEMENTS.md CHANGELOG.md CONTRIBUTING.md LICENSE.md
 LICENSES/GPL-2.0-only.txt LICENSES/MITNC-1.0.txt LICENSES/CC-BY-4.0.txt README.md README_CN.md SECURITY.md
-docs/build.md docs/recovery.md docs/audit.md
+docs/build.md docs/recovery.md docs/audit.md docs/debian-13-migration.md docs/debian-13-migration.zh-CN.md
 evidence/README.md evidence/build.json evidence/checks.json evidence/hardware.json evidence/reproduction.md
 evidence/vm.tsv evidence/wall-samples.json
 kernel/build.sh kernel/fusion.config kernel/fusion.dts kernel/inputs.sha256 kernel/prepare.py

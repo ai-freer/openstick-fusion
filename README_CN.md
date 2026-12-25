@@ -2,6 +2,10 @@
 
 **在一根 2 GiB 骁龙 410 随身 Wi-Fi 上运行 Debian 13** · [English](README.md) · [实测报告](reports/field-report.zh-CN.md) · [测试数据](evidence/README.md) · [复建核对](evidence/reproduction.md) · [公开前审计](docs/audit.md)
 
+**[一根骁龙 410 随身 Wi-Fi 如何独立启动 Debian 13](docs/debian-13-migration.zh-CN.md)** · [English](docs/debian-13-migration.md)
+
+从整盘冷备到墙插启动，记录我们怎样通过 USB 排查无网故障、定位策略路由问题，以及如何在试运行后回到 Debian 11。
+
 **源码可见** · [分组件许可](LICENSE.md) · 项目工具采用 MITNC-1.0（MIT + NO CLAUDE），设备树采用 GPL-2.0-only，原创文档采用 CC BY 4.0。
 
 > **单板实验，建议先做离线验证。** 本版提供内核适配源码、RAM 工具和实测记录。未包含服务器 initramfs、Debian 根文件系统、固件和安装器，无法仅凭本仓库重建整台服务器。内核使用[实验安全配置](SECURITY.md)。
