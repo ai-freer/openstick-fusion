@@ -2,13 +2,15 @@
 
 **Debian 13 on a 2 GiB Snapdragon 410 Wi-Fi stick** · [中文](README_CN.md) · [Field report](reports/field-report.md) · [Test data](evidence/README.md) · [Rebuild results](evidence/reproduction.md) · [Release audit](docs/audit.md)
 
+**[Fusion3s · Native Debian 13](docs/fusion3s.md)** runs the daily server with 164 modules and a native p15 root. The measurements below describe the previous Fusion2 system. [Build either profile offline](docs/build.md).
+
 **[How we booted Debian 13 without a host computer](docs/debian-13-migration.md)** · [中文版](docs/debian-13-migration.zh-CN.md)
 
 Follow the migration from a cold backup to a wall-powered boot, including USB diagnostics, a routing failure and a trial run that returned to Debian 11.
 
 **Source available** · [Component licenses](LICENSE.md) · Project tools use MITNC-1.0 (MIT + NO CLAUDE). The board DTS uses GPL-2.0-only and original documentation uses CC BY 4.0.
 
-> **One board, offline first.** This preview provides kernel and RAM tool sources and measurements. It omits the server initramfs, Debian filesystem, firmware and installer. It cannot reproduce the entire installed system. The kernel uses a [lab security configuration](SECURITY.md).
+> **One board, offline first.** This preview provides kernel and RAM tool sources and measurements. It omits the assembled server initramfs, Debian filesystem, firmware and installer. It cannot reproduce the entire installed system. The kernel uses a [lab security configuration](SECURITY.md).
 >
 > **Rescue exposes all exported data even in read-only mode.** Use a trusted host with automount disabled. Decline initialization, repair and format prompts. There is no automatic rollback or verified physical restore. Stop at offline testing without an independent recovery path. Read the [limits](docs/recovery.md).
 

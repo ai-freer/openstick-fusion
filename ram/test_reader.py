@@ -13,7 +13,7 @@ import threading
 import time
 from unittest.mock import patch
 
-from read_status import ReportMismatch, main, ready, receive
+from read_status import FUSION3S, RELEASE, ReportMismatch, main, ready, receive
 
 if not __debug__:
     raise RuntimeError('enable Python assertions')
@@ -44,7 +44,7 @@ def frame(report):
     return ('BEGIN HELIO\n' + report + '\nEND HELIO\n').replace('\n', '\r\n').encode()
 
 
-def check(name, pieces, expected, *, strict=False, cli=False):
+def check(name, pieces, expected, *, strict=False, cli=False, fusion3s=False):
     master, slave = pty.openpty()
     saved = termios.tcgetattr(slave)
     sent = []
@@ -70,7 +70,8 @@ def check(name, pieces, expected, *, strict=False, cli=False):
             # Supply a duplicate of the PTY instead of opening the requested path.
             with patch('read_status.os.open', return_value=os.dup(slave)) as opened, \
                     redirect_stdout(out), redirect_stderr(err):
-                code = main((['--strict'] if strict else []) + ['/dev/cu.usbmodemTEST'])
+                options = (['--strict'] if strict else []) + (['--fusion3s'] if fusion3s else [])
+                code = main(options + ['/dev/cu.usbmodemTEST'])
             flags = opened.call_args.args[1]
             assert flags & os.O_ACCMODE == os.O_RDONLY and flags & os.O_NOFOLLOW
             assert code == expected and bool(out.getvalue()) == (code == 0), name
@@ -78,7 +79,7 @@ def check(name, pieces, expected, *, strict=False, cli=False):
                     'profile mismatch' if code else 'Health unchecked') in err.getvalue()
         else:
             try:
-                result = receive(slave, .45, strict=strict)
+                result = receive(slave, .45, strict=strict, fusion3s=fusion3s)
             except (TimeoutError, ReportMismatch) as error:
                 assert type(error) is expected, name
             else:
@@ -109,6 +110,15 @@ check('strict WAIT_MMC then ready', [frame(wait), frame(good)], good, strict=Tru
 check('strict WAIT_MMC then absent', [frame(wait), frame(wait.replace('WAIT_MMC', 'NO_MMC'))],
       ReportMismatch, strict=True)
 check('strict coalesced', [frame(wait) + frame(good)], good, strict=True)
+good3s = good.replace(RELEASE, FUSION3S)
+wait3s = wait.replace(RELEASE, FUSION3S)
+check('strict Fusion3s', [frame(wait3s), frame(good3s)], 0, strict=True, cli=True, fusion3s=True)
+check('strict Fusion3s GPT failure', [frame(good3s.replace('GPT_pair=OK', 'GPT_pair=FAIL'))],
+      3, strict=True, cli=True, fusion3s=True)
+check('strict Fusion3s rejects Fusion2', [frame(good)], 3, strict=True, cli=True, fusion3s=True)
+check('strict Fusion2 rejects Fusion3s', [frame(good3s)], 3, strict=True, cli=True)
+check('raw Fusion3s skips Fusion2', [frame(good) + frame(good3s)], good3s, fusion3s=True)
+check('raw Fusion2 skips Fusion3s', [frame(good3s) + frame(good)], good)
 double_cr = frame(good).replace(b'\r\n', b'\r\r\n')
 split = double_cr.index(b'\r') + 1
 for strict in (False, True):

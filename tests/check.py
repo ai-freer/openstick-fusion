@@ -2,9 +2,11 @@
 # Copyright (c) 2026 OpenStick Fusion contributors
 """Fast offline checks. Run with Python 3.11+ and assertions enabled."""
 import ast
+import csv
 import hashlib
 import json
 import re
+import statistics
 import sys
 from pathlib import Path
 
@@ -25,7 +27,7 @@ def data(name):
 
 for name in FILES:
     assert (root / name).is_file(), name
-    if name.endswith((".c", ".h", ".py", ".sh")):
+    if name.endswith((".c", ".h", ".py", ".sh", ".in", ".mount")):
         lines = read(name).splitlines()
         offset = int(lines[0].startswith("#!"))
         prefix = "//" if name.endswith((".c", ".h")) else "#"
@@ -145,6 +147,40 @@ assert re.search(r'&wcnss\s*{\s*status = "okay"', dts)
 assert "Modified by OpenStick Fusion contributors on 2026-12-25" in dts
 assert "f05c5d8d" in dts and "no continuous pstore console" in dts
 assert "# CONFIG_PSTORE_CONSOLE is not set" in config.splitlines()
+
+# Production kernel and synthetic lab records are separate from the Fusion2 trial.
+slim = data("fusion3s")
+assert slim["release"] == "6.18.71-ufi-fusion3s" and slim["kernel_modules"] == 164
+profile = read("kernel/fusion3s.config")
+artifacts = slim["artifacts"]
+assert set(artifacts) == {key.replace("ufi-fusion2-", "ufi-fusion3s-") for key in records}
+assert artifacts["board.dtb"] == records["board.dtb"]
+assert artifacts["config"] == {"bytes": len(profile.encode()), "sha256": hashlib.sha256(profile.encode()).hexdigest()}
+assert all(v["bytes"] > 0 and re.fullmatch("[0-9a-f]{64}", v["sha256"]) for v in artifacts.values())
+options = set(profile.splitlines())
+assert 'CONFIG_LOCALVERSION="-ufi-fusion3s"' in options
+assert {'CONFIG_DEFAULT_TCP_CONG="bbr"', 'CONFIG_DEFAULT_NET_SCH="fq"'} <= options
+for opt in ("IP_MULTIPLE_TABLES IPV6_MULTIPLE_TABLES FIB_RULES CFS_BANDWIDTH USB_CONFIGFS_MASS_STORAGE "
+            "USB_CONFIGFS_ACM USB_CONFIGFS_NCM MMC_SDHCI_MSM BLK_DEV_LOOP EXT4_FS SYN_COOKIES "
+            "SECURITY SECURITY_LANDLOCK SECURITY_YAMA HARDENED_USERCOPY CC_OPTIMIZE_FOR_SIZE").split():
+    assert f"CONFIG_{opt}=y" in options, opt
+for opt in "WIREGUARD NET_SCH_CAKE NFT_REJECT TUN WCN36XX USB_DUMMY_HCD USB_NET_CDC_NCM".split():
+    assert f"CONFIG_{opt}=m" in options, opt
+assert slim["ram_vm"] == {"matrix": "vm.tsv", **{role: len(cases.split()) for role, cases in expected.items()}}
+assert slim["debian_vm"]["wireguard_transfer_bytes"] == slim["debian_vm"]["virtual_ncm_transfer_bytes"] == 2**20
+init = read("rootfs/native/init.in")
+assert init.count("@IDENTITY@") == init.count("@UUID@") == 1
+assert "@VERSION@" in init and "@VERSION@" in read("rootfs/native/arm-bootloader.in")
+assert "size=16M" in read("rootfs/native/run-fusionvolatile.mount")
+assert init.index("phase=identity") < init.index("phase=replay") < init.index("phase=fsck") < init.index("phase=native-write")
+shutdown = read("rootfs/native/shutdown.in")
+assert shutdown.index("phase=mount-check") < shutdown.index("phase=consume") < shutdown.index("phase=restart2")
+io = list(csv.DictReader(read("evidence/native-io.tsv").splitlines(), delimiter="\t"))
+assert len(io) == 20
+for layout, medians in [("nested", [3380, 436, 222]), ("native", [2888, 234, 170])]:
+    group = [r for r in io if r["layout"] == layout]
+    assert {(int(r["batch"]), int(r["trial"])) for r in group} == {(b, i) for b in (1, 2) for i in range(1, 6)}
+    assert [statistics.median(int(r[k]) for r in group) for k in ("total_kib", "write_ios", "flush_ios")] == medians
 inputs = read("kernel/inputs.sha256").splitlines()
 assert len(inputs) == 3 and all(re.fullmatch(r"[0-9a-f]{64}  [\w.-]+", row) for row in inputs)
 for fake in [".".join(["192","0","2","1"]), ":".join(["2001","db8","","2"]),
@@ -153,4 +189,4 @@ for fake in [".".join(["192","0","2","1"]), ":".join(["2001","db8","","2"]),
              "https"+"://example.invalid/?key=test", "/"+"Users"+"/example",
              "-".join("a"*n for n in [8,4,4,4,12]), "a"+chr(0)+"b"]:
     assert list(flags(fake)), "missed synthetic privacy marker"
-print("PASS component licenses, links, bilingual summaries, hardware, samples, 18 VM records, 194 packages, build metadata and privacy probes")
+print("PASS licenses, links, both profiles, native templates, synthetic I/O, historical records and privacy probes")

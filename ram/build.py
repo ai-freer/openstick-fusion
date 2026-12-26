@@ -13,26 +13,33 @@ import zlib
 
 HERE = Path(__file__).resolve().parent
 RELEASE = '6.18.71-ufi-fusion2'
+FUSION3S = '6.18.71-ufi-fusion3s'
 CONTROL = '6.12.112-ufi-stable'
 ROLES = ('rescue', 'diagnostics')
 CMDLINE = b'earlycon console=ttyMSM0,115200 no_framebuffer=true rdinit=/init root=/dev/ram0 ro panic=0 raid=noautodetect'
 
 
-def filename(role):
-    if role not in ROLES:
-        raise ValueError(role)
-    return f'fusion-{RELEASE}-{role}.img'
+def add_profile(parser):
+    parser.add_argument('--fusion3s', action='store_const', dest='version',
+                        const=FUSION3S, default=RELEASE,
+                        help=f'use {FUSION3S} (default: {RELEASE})')
+
+
+def filename(role, version=RELEASE):
+    if role not in ROLES or version not in (RELEASE, FUSION3S):
+        raise ValueError('unknown RAM image profile')
+    return f'fusion-{version}-{role}.img'
 
 
 def release(image):
     found = re.search(rb'Linux version ([A-Za-z0-9._+-]+) ', image)
-    if not found or found[1].decode() not in (RELEASE, CONTROL):
+    if not found or found[1].decode() not in (RELEASE, FUSION3S, CONTROL):
         raise ValueError('unexpected kernel release')
     return found[1].decode()
 
 
 def compile_init(role, version, defines=()):
-    if role not in ROLES or version not in (RELEASE, CONTROL):
+    if role not in ROLES or version not in (RELEASE, FUSION3S, CONTROL):
         raise ValueError('unrecognized build input')
     clang = os.getenv('CLANG', 'clang')
     lld = os.getenv('LLD')
@@ -98,22 +105,22 @@ def android(kernel, dt, rd):
     return bytes(h)+pad(k,2048)+pad(rd,2048)
 
 
-def build(folder, out):
+def build(folder, out, version=RELEASE):
     if not __debug__:
         raise RuntimeError('enable Python assertions')
     from verify import verify_blob
     kernel,dt,tun = [(folder/n).read_bytes() for n in ('Image','board.dtb','tun.ko')]
-    if release(kernel)!=RELEASE:
-        raise ValueError('use vm.py --control for original Helio')
+    if version not in (RELEASE, FUSION3S) or release(kernel)!=version:
+        raise ValueError('kernel does not match selected profile (use vm.py --control for original Helio)')
     if out.resolve() == folder.resolve():
         raise ValueError('choose a separate image output directory')
     out.mkdir(parents=True,exist_ok=False)
     products = {}
     for role in ROLES:
-        init = compile_init(role, RELEASE)
+        init = compile_init(role, version)
         blob = android(kernel,dt,ramdisk(init, tun if role=='diagnostics' else None))
-        verify_blob(blob,folder,role,recompile=False)
-        products[filename(role)] = blob
+        verify_blob(blob,folder,role,recompile=False,version=version)
+        products[filename(role,version)] = blob
     hashes = ''
     for name,b in products.items():
         (out/name).write_bytes(b)
@@ -125,7 +132,8 @@ def build(folder, out):
 
 if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
+    add_profile(parser)
     parser.add_argument('kernel_dir',type=Path)
     parser.add_argument('out_dir',type=Path)
     args = parser.parse_args()
-    build(args.kernel_dir,args.out_dir)
+    build(args.kernel_dir,args.out_dir,args.version)

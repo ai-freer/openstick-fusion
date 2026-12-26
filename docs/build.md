@@ -2,6 +2,22 @@
 
 Use a fresh disposable workspace. No command below writes a device. Run the kernel build on **native ARM64 Linux** or in an ARM64 Linux VM. The RAM packaging and test host used here was **Apple Silicon macOS**. Move only the build outputs between these environments. The procedure ends at offline verification.
 
+## Select a profile · 选择版本
+
+The examples in sections 1–3 below default to Fusion2. For the [Fusion3s profile](fusion3s.md), use the same pinned inputs and the following commands instead. Run the first line on ARM64 Linux and the remaining lines on the packaging host after transferring the matching artifacts. Use fresh output directories.
+
+```sh
+sh kernel/build.sh --fusion3s "$INPUTS" ../fusion3s-build
+K=../fusion3s-build/artifacts
+python3 -B ram/build.py --fusion3s "$K" ../fusion3s-ram
+python3 -B ram/verify.py --fusion3s "$K" ../fusion3s-ram
+python3 -B ram/vm.py --fusion3s ../fusion3s-ram --usb "$K"
+```
+
+Compare the [Fusion3s fingerprints](../evidence/fusion3s.json). The diagnostic reader also accepts `--fusion3s` to select the expected RAM report version. Never combine it with the VM's Helio control profile. The production server uses a separate status protocol.
+
+默认仍为 Fusion2。上面的 Fusion3s 命令要全程使用同一版本的内核、模块与 RAM 工具。第一行沿用下文第 2 节的 INPUTS 路径。两版的 DTB 相同，模块不可混装。原生服务器启动镜像不在此流程中。
+
 ## 1. Collect the three public inputs
 
 Download them separately into an empty directory outside the checkout. Use the exact names below. No automatic downloader, package installation or GitHub account is required.

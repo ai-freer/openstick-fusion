@@ -12,8 +12,9 @@ import time
 import tty
 
 RELEASE = '6.18.71-ufi-fusion2'
+FUSION3S = '6.18.71-ufi-fusion3s'
 EXPECTED = {
-    'kernel': RELEASE, 'board': 'thwc,ufi001c', 'DT_memory_MiB': '2048',
+    'board': 'thwc,ufi001c', 'DT_memory_MiB': '2048',
     'MPSS': 'DISABLED', 'WCNSS_DT': 'ENABLED', 'WiFi': 'NOT_STARTED',
     'TUN': 'GETFEATURES_OK', 'ACM_config': 'OK', 'UDC': 'BOUND',
     'disk_export': 'OFF', 'shell': 'OFF',
@@ -29,7 +30,7 @@ class ReportMismatch(ValueError):
     """A complete frame failed the single-board diagnostic profile."""
 
 
-def ready(report):
+def ready(report, *, fusion3s=False):
     """Only a valid, transient WAIT_MMC report may defer the verdict."""
     fields = {}
     for token in report.split():
@@ -42,7 +43,8 @@ def ready(report):
     if not total.isdecimal() or not 0 < int(total) <= 2048 * 1024:
         raise ReportMismatch('Missing or invalid MemTotal_KiB')
     waiting = fields.get('storage') == 'WAIT_MMC'
-    expected = EXPECTED | ({'storage': 'WAIT_MMC'} if waiting else MEDIA)
+    expected = EXPECTED | {'kernel': FUSION3S if fusion3s else RELEASE}
+    expected.update({'storage': 'WAIT_MMC'} if waiting else MEDIA)
     failures = [key for key, value in expected.items() if fields.get(key) != value]
     if failures:
         raise ReportMismatch('Missing or unexpected values for ' + ', '.join(failures))
@@ -51,7 +53,8 @@ def ready(report):
     return not waiting
 
 
-def receive(fd, timeout=16, *, strict=False):
+def receive(fd, timeout=16, *, strict=False, fusion3s=False):
+    version = FUSION3S if fusion3s else RELEASE
     saved = termios.tcgetattr(fd)
     try:
         tty.setraw(fd, termios.TCSANOW)
@@ -78,11 +81,11 @@ def receive(fd, timeout=16, *, strict=False):
                     continue
                 report = body.decode('ascii')
                 lines = report.splitlines()
-                if 'kernel=' + RELEASE not in lines or 'disk_export=OFF shell=OFF' not in lines:
+                if 'kernel=' + version not in lines or 'disk_export=OFF shell=OFF' not in lines:
                     if strict:
                         raise ReportMismatch('Unrecognized kernel or unsafe export/shell status')
                     continue
-                if not strict or ready(report):
+                if not strict or ready(report, fusion3s=fusion3s):
                     return report
         raise TimeoutError('Timed out waiting for a compatible report or MMC readiness')
     finally:
@@ -98,6 +101,8 @@ def main(argv=None):
         'Exit 1: timeout or I/O error. Exit 2: usage. Exit 3: strict check failed. '
         'Neither mode verifies device identity or safe recovery.'))
     parser.add_argument('device', help='verified /dev/cu.usbmodem… port')
+    parser.add_argument('--fusion3s', action='store_true',
+                        help=f'expect RAM Diagnostics for {FUSION3S} (default: {RELEASE})')
     parser.add_argument('--strict', action='store_true',
                         help='require the tested board profile and wait for MMC (24 s total)')
     args = parser.parse_args(argv)
@@ -108,7 +113,8 @@ def main(argv=None):
         try:
             if not stat.S_ISCHR(os.fstat(fd).st_mode) or not os.isatty(fd):
                 parser.error('Expected a serial character device')
-            report = receive(fd, 24 if args.strict else 16, strict=args.strict)
+            report = receive(fd, 24 if args.strict else 16, strict=args.strict,
+                             fusion3s=args.fusion3s)
         finally:
             os.close(fd)
     except ReportMismatch as error:

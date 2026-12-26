@@ -10,7 +10,7 @@ import subprocess as sp
 import tempfile
 import time
 import zlib
-from build import android, compile_init, CONTROL, filename, ramdisk, release, RELEASE, ROLES
+from build import add_profile, android, compile_init, CONTROL, filename, ramdisk, release, ROLES
 from verify import check_sha, split, unpack
 
 QEMU = os.getenv('QEMU','/Applications/Docker.app/Contents/MacOS/qemu-system-aarch64')
@@ -177,14 +177,14 @@ def plan_cases(args):
 
 def run_cases(args,plan,passed):
     if not args.control:
-        check_sha(args.folder)
+        check_sha(args.folder,args.version)
     for role,cases in plan.items():
         if not cases:
             continue
-        blob=control_image(args.folder,role) if args.control else (args.folder/filename(role)).read_bytes()
+        blob=control_image(args.folder,role) if args.control else (args.folder/filename(role,args.version)).read_bytes()
         k,dt,original,cmd=split(blob)
         version=release(k)
-        assert version==(CONTROL if args.control else RELEASE)
+        assert version==(CONTROL if args.control else args.version)
         for case in cases:
             mem=2048 if case=='2G' else 256
             print('TEST',version,role,case,mem,'MiB',flush=True)
@@ -222,7 +222,9 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('folder',type=Path,help='image output directory or original kernel dir for --control')
     parser.add_argument('--usb',type=Path,help='directory with same-build dummy_hcd.ko and cdc-acm.ko')
-    parser.add_argument('--control',action='store_true',help='test original kernel failure in memory only')
+    profile=parser.add_mutually_exclusive_group()
+    add_profile(profile)
+    profile.add_argument('--control',action='store_true',help='test original kernel failure in memory only')
     choices={case for role in ROLES for case in CASES[role]+USB_CASES[role]}
     parser.add_argument('--only',nargs='+',action='extend',choices=sorted(choices),
                         help='run selected cases for all matching roles; USB cases require --usb')

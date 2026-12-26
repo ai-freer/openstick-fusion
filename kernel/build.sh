@@ -3,7 +3,12 @@
 # Copyright (c) 2026 OpenStick Fusion contributors
 # Run in a disposable native arm64 Linux workspace. No installation or devices.
 set -eu
-[ "$#" = 2 ] || { echo 'Usage: sh kernel/build.sh INPUTS NEW_DIRECTORY' >&2; exit 2; }
+profile=fusion2
+if [ "${1:-}" = --fusion3s ]; then
+    profile=fusion3s
+    shift
+fi
+[ "$#" = 2 ] || { echo 'Usage: sh kernel/build.sh [--fusion3s] INPUTS NEW_DIRECTORY' >&2; exit 2; }
 [ "$(uname -sm)" = "Linux aarch64" ] || exit 2
 here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 inputs=$(CDPATH='' cd -- "$1" && pwd)
@@ -21,9 +26,23 @@ echo 'dtb-$(CONFIG_ARCH_QCOM) += msm8916-thwc-ufi001c-fusion.dtb' >> "$d/Makefil
 for name in main.c smd.c txrx.c; do
     cp "$work/delta/$name" "drivers/net/wireless/ath/wcn36xx/$name"
 done
-cp "$here/fusion.config" .config
+if [ "$profile" = fusion3s ]; then
+    cp "$here/fusion3s.config" .config
+else
+    cp "$here/fusion.config" .config
+fi
 make olddefconfig
-test "$(make -s kernelrelease)" = 6.18.71-ufi-fusion2
+test "$(make -s kernelrelease)" = "6.18.71-ufi-$profile"
+if [ "$profile" = fusion3s ]; then
+    for f in CC_OPTIMIZE_FOR_SIZE USB_CONFIGFS_NCM VIRTIO_BLK VIRTIO_MMIO NET_SCH_FQ TCP_CONG_BBR QCOM_TSENS SECURITY_LANDLOCK SYN_COOKIES QCOM_SPMI_VADC; do
+        grep -qx "CONFIG_$f=y" .config || { echo "missing $f" >&2; exit 1; }
+    done
+    for f in WIREGUARD NET_SCH_CAKE USB_DUMMY_HCD USB_NET_CDC_NCM WCN36XX QCOM_WCNSS_PIL TUN ZRAM; do
+        grep -qx "CONFIG_$f=m" .config || { echo "missing module $f" >&2; exit 1; }
+    done
+    grep -qx 'CONFIG_DEFAULT_TCP_CONG="bbr"' .config
+    grep -qx 'CONFIG_DEFAULT_NET_SCH="fq"' .config
+fi
 for f in IP_MULTIPLE_TABLES IPV6_MULTIPLE_TABLES FIB_RULES CFS_BANDWIDTH USB_CONFIGFS_MASS_STORAGE USB_F_MASS_STORAGE USB_CONFIGFS_ACM USB_F_ACM DEVTMPFS CGROUPS FHANDLE BLK_DEV_LOOP EXT4_FS OVERLAY_FS TMPFS_XATTR MMC_SDHCI_MSM USB_CHIPIDEA_MSM; do
     grep -qx "CONFIG_$f=y" .config || { echo "missing $f" >&2; exit 1; }
 done

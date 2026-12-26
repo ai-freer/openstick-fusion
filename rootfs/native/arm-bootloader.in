@@ -1,0 +1,23 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
+# Copyright (c) 2026 OpenStick Fusion contributors
+# Root-only opt-in. This helper only creates the volatile marker. No reboot.
+set -eu
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
+umask 077
+test "$#" = 0
+test "$(id -u)" = 0
+test "$(uname -r)" = '@VERSION@'
+test "$(cat /proc/1/comm)" = systemd
+test "$(findmnt -rn -M / -o SOURCE,FSTYPE)" = '/dev/mmcblk0p15 ext4'
+test "$(findmnt -rn -T /run/initramfs -o TARGET,FSTYPE)" = '/run tmpfs'
+test ! -L /run/initramfs
+test "$(stat -c %u:%g:%a /run/initramfs)" = 0:0:700
+cd /run/initramfs
+for f in shutdown restart;do
+ test -f "$f" && test ! -L "$f" && test -x "$f" || exit 1
+done
+test ! -e bootloader.once && test ! -L bootloader.once || exit 1
+(set -C; : >bootloader.once)
+test "$(stat -c %u:%g:%a:%s:%h bootloader.once)" = 0:0:600:0:1
+echo 'Bootloader request armed in RAM for this boot only'

@@ -1,0 +1,145 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
+# Copyright (c) 2026 OpenStick Fusion contributors
+test "$$" = 1 || exit 1
+export PATH=/bin:/usr/bin:/sbin:/usr/sbin
+umask 077
+/bin/busybox mount -t devtmpfs devtmpfs /dev || exit 1
+exec </dev/null >/dev/console 2>&1
+/bin/busybox --install -s /bin
+set -eu
+inner=0;moved=0
+a=/run/initramfs
+note() {
+ echo "EXITRD $*"
+ if test -d "$a" && test ! -e "$a/stopped"; then echo "EXITRD $*" >>"$a/boot.log";fi
+ if test -c /dev/ttyGS0;then echo "EXITRD $*" | /tx || :;fi
+}
+phase=start
+stop() {
+ trap - EXIT;set +e
+ safe=1
+ if test "$moved" = 1; then
+   if test ! -c /dev/console;then mount -o move /mnt/dev /dev 2>/dev/null;fi
+   mount -o move /mnt/sys /sys 2>/dev/null
+   mount -o move /mnt/proc /proc 2>/dev/null
+   mount -o move /mnt/run /run 2>/dev/null
+ fi
+ if test "$inner" = 1;then sync; umount /mnt || safe=0;fi
+ sync
+ if grep -qE '^(/*dev/)?(mmcblk)' /proc/mounts;then safe=0;fi
+ while :;do
+    note "STOP=$phase UNMOUNTED=$safe"
+    if test -d "$a";then touch "$a/stopped";fi
+    sleep 2
+ done
+}
+trap stop EXIT
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+phase=kernel
+test "$(uname -r)" = @VERSION@
+mount -t tmpfs -o mode=755,size=384m,nosuid,nodev tmpfs /run
+mkdir "$a" "$a/bin" "$a/lib" "$a/dev" "$a/sys" "$a/proc" "$a/oldroot"
+cp /bin/busybox "$a/bin/"
+cp /lib/ld-musl-aarch64.so.1 "$a/lib/"
+cp /shutdown /tx /restart /arm-bootloader "$a/"
+chmod 700 "$a"/restart "$a"/arm-bootloader
+chmod 755 "$a"/bin/busybox "$a"/shutdown "$a"/tx
+phase=identity
+@IDENTITY@
+phase=bootargs
+case " $(cat /proc/cmdline) " in *" root="*|*" resume="*|*" init="*|*" systemd.run="*|*" rd.systemd.run="*|*" systemd.debug_shell"*|*" break "*|*" emergency "*|*" single "*)exit 1;;esac
+test "$(blockdev --getro "$disk")" = 0
+test "$(blockdev --getsize64 "$disk")" = 27475836928
+u32() { od -An -tu4 -j"$1" -N4 "$disk" | tr -d ' '; }
+inspect() {
+ phase=superblock
+ test "$(od -An -tu2 -j1080 -N2 "$disk"|tr -d ' ')" = 61267
+ test "$(od -An -tu2 -j1082 -N2 "$disk"|tr -d ' ')" = 1
+ test "$(u32 1428)" = 0
+ phase=geometry
+ test "$(u32 1048)" = 2
+ test "$(u32 1028)" = 6707968
+ test "$(u32 1360)" = 0
+ phase=uuid
+ test "$(od -An -tx1 -j1128 -N16 "$disk"|tr -d ' \n')" = '@UUID@'
+ phase=features
+ test "$(u32 1116)" = "$((0x3c))"
+ test "$(u32 1124)" = "$((0x46b))"
+ test "$(u32 1248)" = 8
+ test "$(u32 1252)" = 0
+ flags=$(u32 1120)
+ test "$flags" = "$((0x22c2))" || test "$flags" = "$((0x22c6))" || exit 1
+}
+inspect
+if test "$flags" = "$((0x22c6))";then
+ phase=replay
+ note JOURNAL_BEGIN
+ # This one read-only mount deliberately ALLOWS kernel journal writes.
+ # Never run userspace from the root during replay.
+ mount -t ext4 -o ro,nodev,nosuid,noexec,errors=remount-ro "$disk" /mnt
+ inner=1
+ grep -q "^$disk /mnt ext4 ro," /proc/mounts
+ umount /mnt
+ inner=0
+ sync
+ inspect
+ phase=replay-check
+ test "$flags" = "$((0x22c2))"
+ note JOURNAL_DONE
+fi
+# Every boot checks the unmounted partition. A cut between replay and fsck
+# cannot skip verification. All binaries come from the initramfs.
+phase=lock
+blockdev --setro "$disk"
+test "$(blockdev --getro "$disk")" = 1
+phase=fsck
+note CHECK_BEGIN
+export LC_ALL=C
+/check/ld-linux-aarch64.so.1 --library-path /check /check/e2fsck -f -n "$disk" </dev/null >/run/check.log 2>&1 || exit 1
+for n in 1 2 3 4 5;do grep -q "^Pass $n:" /run/check.log;done
+if grep -Eqi 'WARNING|journal recovery|needs recovery|errors left|short read|I/O error|cannot read|aborted' /run/check.log;then exit 1;fi
+note CHECK_PASSED
+phase=readonly
+mount -t ext4 -o ro,noload,nodev,nosuid,noexec "$disk" /mnt
+inner=1
+grep -q "^$disk /mnt ext4 ro," /proc/mounts
+phase=system
+test -f /mnt/etc/debian_version
+grep -q '^13\.' /mnt/etc/debian_version
+test -s /mnt/usr/lib/systemd/systemd
+test -L /mnt/sbin/init
+test -f /mnt/etc/fstab
+test ! -L /mnt/etc/fstab
+test -z "$(grep -vE '^[[:space:]]*(#|$)' /mnt/etc/fstab)"
+for d in sys dev proc run;do test -d "/mnt/$d";test ! -L "/mnt/$d";done
+phase=modules
+m=/mnt/usr/lib/modules/@VERSION@
+ test -s "$m/modules.dep.bin"
+ test -s "$m/modules.alias.bin"
+ test -s "$m/kernel/drivers/net/tun.ko"
+phase=policy
+test -s /mnt/etc/systemd/system/run-fusionvolatile.mount
+test -L /mnt/etc/systemd/system/local-fs.target.wants/run-fusionvolatile.mount
+test ! -e /mnt/etc/exitrd-probe
+test ! -e /mnt/etc/systemd/system/lab.service
+note READ_CHECKS_OK
+phase=native-write
+umount /mnt
+inner=0
+blockdev --setrw "$disk"
+test "$(blockdev --getro "$disk")" = 0
+mount -t ext4 -o rw,noatime,data=ordered,errors=remount-ro "$disk" /mnt
+inner=1
+grep -q "^$disk /mnt ext4 rw,noatime" /proc/mounts
+note MOUNTS_RW
+phase=handoff
+note HANDOFF
+moved=1
+mount -o move /run /mnt/run
+mount -o move /proc /mnt/proc
+mount -o move /sys /mnt/sys
+mount -o move /dev /mnt/dev
+umask 022
+exec switch_root /mnt /sbin/init

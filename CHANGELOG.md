@@ -1,6 +1,13 @@
 # Changes · 变更
 
-## Unreleased · Local candidate
+## Unreleased · Fusion3s
+
+- Added a selectable 6.18.71-ufi-fusion3s kernel, version-pinned RAM builds, VM tests and Diagnostics reader support. Fusion2 remains the CLI default.
+- Recorded the [native p15 transition](docs/fusion3s.md), BootOnce source templates, build fingerprints and synthetic storage comparison. Private deployment inputs remain separate.
+
+Fusion3s 已用于日常运行。保留 Fusion2 的实测记录和回退配置，旧版 loop 根布局与新原生根不可混用。
+
+## 0.1.0-preview · Source review
 
 - Adopted MITNC-1.0 for project tools and CC BY 4.0 for original documentation and recorded GPL-2.0-only DTS provenance and modification date.
 - Added explicit VM selection checks and counts, strict serial validation and privacy regression tests.

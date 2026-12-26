@@ -15,6 +15,7 @@ FILES = set("""
 .gitignore ACKNOWLEDGEMENTS.md CHANGELOG.md CONTRIBUTING.md LICENSE.md
 LICENSES/GPL-2.0-only.txt LICENSES/MITNC-1.0.txt LICENSES/CC-BY-4.0.txt README.md README_CN.md SECURITY.md
 docs/build.md docs/recovery.md docs/audit.md docs/debian-13-migration.md docs/debian-13-migration.zh-CN.md
+docs/fusion3s.md evidence/fusion3s.json evidence/native-io.tsv kernel/fusion3s.config
 evidence/README.md evidence/build.json evidence/checks.json evidence/hardware.json evidence/reproduction.md
 evidence/vm.tsv evidence/wall-samples.json
 kernel/build.sh kernel/fusion.config kernel/fusion.dts kernel/inputs.sha256 kernel/prepare.py
@@ -22,6 +23,8 @@ ram/board.h ram/build.py ram/diagnostics.c ram/diagnostics_fixture.h ram/diagnos
 ram/read_status.py ram/rescue.c ram/rescue_fixture.h ram/test_reader.py ram/test_vm.py ram/usbhost.h
 ram/verify.py ram/vm.py reports/field-report.md reports/field-report.zh-CN.md
 rootfs/README.md rootfs/packages.tsv tests/check.py tests/test_audit.py tools/audit.py
+rootfs/native/README.md rootfs/native/init.in rootfs/native/shutdown.in rootfs/native/arm-bootloader.in
+rootfs/native/guard.c rootfs/native/tx.c rootfs/native/restart.c rootfs/native/run-fusionvolatile.mount
 """.split())
 DIRS = {str(Path(f).parent) for f in FILES} - {"."}
 PATTERNS = {

@@ -1,18 +1,19 @@
 # Source preview review · 公开前审计
 
-**0.1.0-preview · local only.** Scope covers the source candidate, measurements and documentation. This review does not authorize publication. The project has no release binaries.
+**Local source review · Fusion2 and Fusion3s.** Scope covers the source candidate, measurements and documentation. This review does not authorize publication. The project has no release binaries.
 
 ## What crossed the boundary
 
 | Input | Included | Excluded or pending |
 |---|---|---|
 | Original hardware checks | One geometry, six byte ranges, status fields and two aggregate samples | No raw logs, device IDs, network endpoints, hostnames, personal content, video, serials or partition identifiers |
-| Debian candidate | 194 package names and versions, boot architecture | No private package source, live service files, SSH material, server initramfs or root filesystem |
-| Kernel | Final config, modified DTS, three input hashes and preparation code | No packaged patches, third-party source archives, compiled code, calibration or firmware |
+| Debian candidate | 194 package names and versions, boot architecture | No private package source, live service files, SSH material, assembled server initramfs or root filesystem |
+| Native root | Unpopulated BootOnce templates and synthetic storage counters | No identity block, filesystem identifier, site configuration, raw deployment log or migration package |
+| Kernel | Two resolved configs, modified DTS, three input hashes and preparation code | No packaged patches, third-party source archives, compiled code, calibration or firmware |
 | RAM tools | C, headers, Python, simulated media tests and fixed USB product labels | No disk images, cold backups, programmer or device writer |
 | Build comparison | Fingerprints of reproducible lab outputs and test outcomes | No hashes of personal disk data, private evidence index or source history |
 
-The reported geometry, specific software versions and uncommon board combination may still identify this experiment to someone who knows it. The two USB serial strings are fixed constants in the lab programs. The status reader operates on a user-selected character device. Keep its output private. The offline checks below require no device.
+The reported geometry, specific software versions and uncommon board combination may still identify this experiment to someone who knows it. The USB serial strings in the two RAM tools and the native boot guard are fixed lab constants. The status reader operates on a user-selected character device. Keep its output private. The offline checks below require no device.
 
 ## How to repeat the review
 

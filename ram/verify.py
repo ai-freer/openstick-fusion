@@ -6,7 +6,7 @@ import hashlib
 import struct
 import zlib
 from pathlib import Path
-from build import RELEASE, ROLES, compile_init, filename
+from build import RELEASE, FUSION3S, ROLES, add_profile, compile_init, filename, release
 
 
 def unpack(data,role):
@@ -96,12 +96,15 @@ def split(blob):
     return kernel, dec.unused_data, rd, cmd.decode()
 
 
-def verify_blob(blob,folder,role,recompile=True):
-    assert __debug__
+def verify_blob(blob,folder,role,recompile=True,*,version=RELEASE):
+    if not __debug__:
+        raise RuntimeError('enable Python assertions')
+    if version not in (RELEASE, FUSION3S) or role not in ROLES:
+        raise ValueError('unknown RAM image profile')
     kernel,dt,rd,cmd=split(blob)
     assert kernel==(folder/'Image').read_bytes() and dt==(folder/'board.dtb').read_bytes()
     check_board(dt)
-    assert kernel[56:60]==b'ARMd' and b'Linux version 6.18.71-ufi-fusion2 ' in kernel
+    assert kernel[56:60]==b'ARMd' and release(kernel)==version
     off,span=struct.unpack_from('<QQ',kernel,8)
     margin=30*1024*1024-off-max(span,len(kernel))
     assert span and margin>0 and len(dt)<2<<20 and len(rd)<64<<20
@@ -128,11 +131,11 @@ def verify_blob(blob,folder,role,recompile=True):
     assert executable
     for x in [b'/dev/test-loop',b'/tmp/user',b'/tmp/media',b'/mock',b'/bin/sh',b'FIXTURE',b'dummy_hcd',b'cdc-acm']:
         assert x not in elf, x
-    for x in [b'/dev/mmcblk0',b'/force_ro',b'/dev/ttyGS0',RELEASE.encode()]:
+    for x in [b'/dev/mmcblk0',b'/force_ro',b'/dev/ttyGS0',version.encode()]:
         assert x in elf, x
     if role=='diagnostics':
         assert files['tun.ko']==(folder/'tun.ko').read_bytes()
-        assert b'vermagic=6.18.71-ufi-fusion2 ' in files['tun.ko']
+        assert b'vermagic='+version.encode()+b' ' in files['tun.ko']
         assert b'mass_storage' not in elf and b'lun.' not in elf
         for x in [b'acm.report',b'GPT_backup=',b'/dev/net/tun',b'disk_export=OFF shell=OFF']:
             assert x in elf,x
@@ -140,33 +143,35 @@ def verify_blob(blob,folder,role,recompile=True):
         for x in [b'acm.log',b'mass_storage.disk',b'lun.0/ro',b'lun.1/ro',b'lun.2/ro',b'EMMC-USER',b'EMMC-BOOT0',b'EMMC-BOOT1']:
             assert x in elf,x
     if recompile:
-        assert elf==compile_init(role,RELEASE)
+        assert elf==compile_init(role,version)
     print('PASS',role,'boot-v0 + ID + cmdline + FDT + IKCONFIG + CPIO + ELF',
           'PID1-recompile' if recompile else 'packaging', 'LK margin bytes', margin,
           'image bytes',len(blob),'ramdisk bytes',len(rd))
     return elf
 
 
-def check_sha(out):
+def check_sha(out,version=RELEASE):
     lines=[]
     for role in ROLES:
-        p=out/filename(role)
+        p=out/filename(role,version)
         lines.append(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name)
     assert lines==(out/'SHA256SUMS').read_text().splitlines()
 
 
-def verify(folder,out):
+def verify(folder,out,version=RELEASE):
     if not __debug__:
         raise RuntimeError('enable Python assertions')
-    check_sha(out)
-    inits=[verify_blob((out/filename(role)).read_bytes(),folder,role) for role in ROLES]
+    check_sha(out,version)
+    inits=[verify_blob((out/filename(role,version)).read_bytes(),folder,role,version=version)
+           for role in ROLES]
     assert inits[0]!=inits[1]
     print('PASS distinct PID 1 programs; identical custom Image and board.dtb; SHA-256 matches')
 
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
+    add_profile(parser)
     parser.add_argument('kernel_dir',type=Path)
     parser.add_argument('out_dir',type=Path)
     args=parser.parse_args()
-    verify(args.kernel_dir,args.out_dir)
+    verify(args.kernel_dir,args.out_dir,args.version)

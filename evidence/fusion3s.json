@@ -1,0 +1,56 @@
+{
+  "release": "6.18.71-ufi-fusion3s",
+  "kernel_modules": 164,
+  "artifacts": {
+    "Image": {
+      "bytes": 12312584,
+      "sha256": "c78eac51fb3c308f8d3fc63b69c25f920d348fd9bcef1e0438c7e3c1398d1f14"
+    },
+    "board.dtb": {
+      "bytes": 49793,
+      "sha256": "d823fc6435775e68da7ef318fe7a51a100aa61a78140942755260fef72ff1ba4"
+    },
+    "config": {
+      "bytes": 152619,
+      "sha256": "bb5f6fbb3a5f6698866b25bcb373abd7af64a6f995e49d7225a01aa54c307217"
+    },
+    "tun.ko": {
+      "bytes": 70824,
+      "sha256": "9d2a234bf66a2c587a460676a2e0031ac73802e7816e5260fc4c6e328aafa068"
+    },
+    "dummy_hcd.ko": {
+      "bytes": 37136,
+      "sha256": "ff88f73129718ee6ee577571e16bf20030cb053ef4afa4c69f3ba6b694a19f6f"
+    },
+    "cdc-acm.ko": {
+      "bytes": 49328,
+      "sha256": "4152fffcbe7b736156078002cb5c7a291deb471e15afb89e20108c6a21b256f2"
+    },
+    "fusion-6.18.71-ufi-fusion3s-diagnostics.img": {
+      "bytes": 5357568,
+      "sha256": "397ba02c5e755e76b84294034060fc68790db62eb95d4cda4fc0b109b470849e"
+    },
+    "fusion-6.18.71-ufi-fusion3s-rescue.img": {
+      "bytes": 5328896,
+      "sha256": "a92a12386f62d07ce71e41c1d802dc9a2b2089eeb8188fc68b4fb09afbef9c9e"
+    }
+  },
+  "ram_vm": {
+    "matrix": "vm.tsv",
+    "rescue": 8,
+    "diagnostics": 10
+  },
+  "debian_vm": {
+    "root": "temporary overlay",
+    "policy_routing": [
+      "IPv4",
+      "IPv6"
+    ],
+    "cpu_max_visible": true,
+    "tcp": "bbr",
+    "qdisc": "fq",
+    "cake_attached": true,
+    "wireguard_transfer_bytes": 1048576,
+    "virtual_ncm_transfer_bytes": 1048576
+  }
+}

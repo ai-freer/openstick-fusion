@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
+# Copyright (c) 2026 OpenStick Fusion contributors
+[Unit]
+Description=Rebuildable Fusion cache and heartbeat only
+Before=local-fs.target
+
+[Mount]
+What=tmpfs
+Where=/run/fusionvolatile
+Type=tmpfs
+Options=mode=0700,size=16M,nosuid,nodev,noexec
+
+[Install]
+WantedBy=local-fs.target

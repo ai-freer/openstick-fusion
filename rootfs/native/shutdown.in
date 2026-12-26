@@ -1,0 +1,88 @@
+#!/bin/busybox sh
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
+# Copyright (c) 2026 OpenStick Fusion contributors
+test "$$" = 1 || exit 1
+export PATH=/bin
+/bin/busybox --install -s /bin
+test -c /dev/console || mount -t devtmpfs devtmpfs /dev
+test -d /sys/block || mount -t sysfs sysfs /sys
+test -r /proc/self/mountinfo || mount -t proc proc /proc
+exec </dev/null >/dev/console 2>&1
+notify() {
+ echo "EXITRD $*"
+ if test -c /dev/ttyGS0;then echo "EXITRD $*" |/tx || :;fi
+}
+unmounted=0
+phase=exitrd
+stop() { trap - EXIT;set +e;sync;while :;do notify "STOP=$phase UNMOUNTED=$unmounted";sleep 2;done; }
+trap stop EXIT
+set -eu
+notify EXIT
+mount --make-rprivate /
+phase=old-children
+# Detach only the old subtree's virtual filesystems.
+while :;do
+ old=$(awk '$5 ~ /^\/oldroot\// && length($5)>n {n=length($5);p=$5} END{print p}' /proc/self/mountinfo)
+ test -n "$old" || break
+ case "$old" in
+  /oldroot/dev|/oldroot/dev/*|/oldroot/sys|/oldroot/sys/*|/oldroot/proc|/oldroot/proc/*|/oldroot/run|/oldroot/run/*) ;;
+  *) exit 1;;
+ esac
+ umount "$old"
+done
+test -r /proc/self/mountinfo && test -e /sys/class/block/mmcblk0p15 || exit 1
+phase=oldroot
+if grep -q ' /oldroot ' /proc/mounts;then
+ grep -q '^/dev/mmcblk0p15 /oldroot ext4 ' /proc/mounts
+ sync -f /oldroot
+ umount /oldroot
+fi
+if grep -qE ' /oldroot[/ ]|^/dev/mmcblk0p15 ' /proc/mounts;then exit 1;fi
+phase=mount-check
+dev=$(cat /sys/class/block/mmcblk0p15/dev)
+test -n "$dev"
+# Check major:minor as well as the mount source, including aliases and bind mounts.
+awk -v rootdev="$dev" '$3==rootdev {busy=1} $5=="/" {root=1} END{exit (!root || busy)}' /proc/self/mountinfo
+sync
+unmounted=1
+notify NATIVE_OFF
+case "${1:-}" in
+ poweroff|halt)
+  notify POWEROFF
+  sleep 1
+  poweroff -f
+  exit 1;;
+ reboot) ;;
+ *) phase=action;exit 1;;
+esac
+marker=/bootloader.once
+if test -e "$marker" || test -L "$marker";then
+ phase=marker
+ test ! -L "$marker"
+ test -f "$marker"
+ case "$(stat -c %u:%g:%a:%s:%h "$marker")" in
+  0:0:600:0:1|0:0:644:0:1) ;;
+  *) exit 1;;
+ esac
+ phase=helper
+ test ! -L /restart
+ test -f /restart
+ test -x /restart
+ test "$(stat -c %u:%g:%a:%h /restart)" = 0:0:700:1
+ phase=consume
+ rm "$marker"
+ test ! -e "$marker"
+ test ! -L "$marker"
+ notify ONCE_CONSUMED
+ phase=restart2
+ notify BOOTLOADER
+ sleep 1
+ /restart
+ # A returned syscall, including an unexpected zero exit, is never a normal reboot.
+ exit 1
+fi
+phase=reboot
+notify REBOOT
+sleep 1
+reboot -f
+exit 1

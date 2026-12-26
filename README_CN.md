@@ -2,13 +2,15 @@
 
 **在一根 2 GiB 骁龙 410 随身 Wi-Fi 上运行 Debian 13** · [English](README.md) · [实测报告](reports/field-report.zh-CN.md) · [测试数据](evidence/README.md) · [复建核对](evidence/reproduction.md) · [公开前审计](docs/audit.md)
 
+**[Fusion3s · 原生 Debian 13](docs/fusion3s.md)** 已用于日常运行。这台设备的内核构建含 164 个模块，直接挂载 p15 作为根分区。下方实测表记录此前的 Fusion2 系统。[两版离线构建方法](docs/build.md)。
+
 **[一根骁龙 410 随身 Wi-Fi 如何独立启动 Debian 13](docs/debian-13-migration.zh-CN.md)** · [English](docs/debian-13-migration.md)
 
 从整盘冷备到墙插启动，记录我们怎样通过 USB 排查无网故障、定位策略路由问题，以及如何在试运行后回到 Debian 11。
 
 **源码可见** · [分组件许可](LICENSE.md) · 项目工具采用 MITNC-1.0（MIT + NO CLAUDE），设备树采用 GPL-2.0-only，原创文档采用 CC BY 4.0。
 
-> **单板实验，建议先做离线验证。** 本版提供内核适配源码、RAM 工具和实测记录。未包含服务器 initramfs、Debian 根文件系统、固件和安装器，无法仅凭本仓库重建整台服务器。内核使用[实验安全配置](SECURITY.md)。
+> **单板实验，建议先做离线验证。** 本版提供内核适配源码、RAM 工具和实测记录。未包含完整服务器 initramfs、Debian 根文件系统、固件和安装器，无法仅凭本仓库重建整台服务器。内核使用[实验安全配置](SECURITY.md)。
 >
 > **只读导出仍会向主机暴露全部导出数据。** 请使用可信主机并关闭自动挂载，拒绝初始化、修复或格式化。设备没有自动回退，未验证裸机写回。没有独立恢复路径时，请停在离线测试。参阅[恢复边界](docs/recovery.md)。
 

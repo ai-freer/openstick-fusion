@@ -31,3 +31,11 @@ These are allowlisted observations, not raw logs. Only kernel/build artifact che
 The [field report](../reports/field-report.md) distinguishes the owner's experience from the sampled boot. The size of the old encrypted backup, boot transitions and radio events are historical observations. Offline checks verify consistency of published summaries. They cannot establish events on the original unit.
 
 [历史摘要](checks.json) 区分 Debian 对照虚拟机、RAM 模拟、单机回读、独立无线试验及墙插启动。两次墙插采样相隔 370 秒。视频分片及 HTTP 状态来自另一次探测。压缩备份大小和系统切换等结论来自历史观察。未公开原始日志、画面或磁盘。离线测试只能核对公开记录的一致性，不能重现当时的硬件事件。
+
+## Fusion3s
+
+[Fusion3s](fusion3s.json) records the slim build and separate Debian overlay VM checks. Both RAM profiles use the same [18 case names and expected outcomes](vm.tsv). The full suite includes the default 15 cases. The NCM and WireGuard transfer results are virtual checks only.
+
+[Native storage comparison](native-io.tsv) contains synthetic guest counters for matched capacities, two batches and five trials per layout per batch. Each run used a fresh copy, atomic state updates, replaceable cache and heartbeat writes, and persistent log records. The native6 control of a different size is excluded. See [interpretation and scope](../docs/fusion3s.md).
+
+Fusion3s 的独立证据文件保留最终内核与 RAM 构建指纹、虚拟机结果和等容量合成 I/O 对照。原有硬件及墙插采样只描述 Fusion2。未收录生产日志、个人磁盘指纹或站点信息。
