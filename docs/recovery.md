@@ -30,6 +30,10 @@ Fusion3s 的一次性 Fastboot 请求依赖正常重启。原生回退内核共�
 
 ## Interpreting failures · 故障判读
 
+On Fusion3s and native Fusion2, `STOP=board-8` means the eMMC boot-area read-only check failed before root mount. Inspect the preceding `ROCHECK` line in the [updated guard](../rootfs/native/README.md). A timeout alone does not prove that either area was writable. [Status meanings](debian-13-migration.md)
+
+原生服务器出现 `STOP=board-8` 时，请看前一行 `ROCHECK`。超时表示未能确认只读状态，不能据此认定启动区可写或 GPT 损坏。[状态判读](debian-13-migration.zh-CN.md)
+
 A GPT failure can mean the layout differs from this one-board profile. It is insufficient evidence of corruption. Rescue deliberately checks read-only media independently of GPT completeness. A missing USB device can indicate that a guard stopped startup before binding. Never weaken checks to force enumeration.
 
 GPT 失败可能表示布局不在本板型范围内，不能据此修盘。Rescue 可在 GPT 不完整时检查并只读导出。看不到 USB 设备可能是绑定前保护条件未通过。不要为强行识别设备而削弱检查。

@@ -2,7 +2,7 @@
 
 | Source / 来源 | Scope / 范围 |
 |---|---|
-| [Field report](../reports/field-report.md) · [实测报告](../reports/field-report.zh-CN.md) | One physical stick, wall power, startup and Fastboot / 单台实机的墙插启动与维护入口 |
+| [Field report](../reports/field-report.md) · [实测报告](../reports/field-report.zh-CN.md) | One stick, USB power after the guard update and wall power before it / 单台实机，更新后为 USB 供电，墙插记录来自更新前 |
 | [fusion3s.json](fusion3s.json) | Build sizes and SHA-256, RAM test counts, separate Debian VM results / 构建指纹、RAM 用例数和 Debian 虚拟机结果 |
 | [boot-guard.tsv](boot-guard.tsv) | 20 synthetic QEMU scenarios per profile, including the previous guard / 每版 20 项启动保护场景，含旧版对照 |
 | [native-io.tsv](native-io.tsv) | 20 synthetic guest runs, 10 per layout / 等容量虚拟盘，每种布局 10 轮 |

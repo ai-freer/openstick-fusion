@@ -1,8 +1,10 @@
-# OpenStick Fusion · Fusion3s
+# OpenStick Fusion · Fusion3s 与 Fusion2
 
 [English](README.md) · [使用与兼容性](docs/debian-13-migration.zh-CN.md) · [实测报告](reports/field-report.zh-CN.md) · [离线构建](docs/build.md) · [社区讨论 #106](https://github.com/OpenStick/OpenStick/issues/106)
 
-**一台骁龙 410（MSM8916）随身 Wi-Fi 已能独立运行 Debian 13.8 arm64。** 这台 UFI001C 兼容机有 2 GiB RAM、32 GB eMMC，仅使用 Wi-Fi。墙插供电即可启动，无需连接电脑。目前只验证了这一台。
+**一台骁龙 410（MSM8916）随身 Wi-Fi 已能独立运行 Debian 13.8 arm64。** 这台 UFI001C 兼容机有 2 GiB RAM、32 GB eMMC，仅使用 Wi-Fi。默认运行 Fusion3s，原生 Fusion2 供临时回退。两版共用同一份根文件系统，切换内核不会回滚数据。
+
+**启动保护更新**　两版现在都会等待尚未出现的 eMMC 启动区只读属性。只有 `boot0` 和 `boot1` 在同一轮均为只读，才继续启动。更新后在这台设备上用 USB 供电启动 4 次，均通过检查。墙插独立启动记录来自更新前。[检查规则](rootfs/native/README.md) · [实测范围](reports/field-report.zh-CN.md)
 
 | Fusion3s | 当前配置与验证范围 |
 |---|---|
@@ -16,11 +18,12 @@
 
 ## 离线自检
 
-在仓库根目录使用 Python 3.11+。以下命令无需设备，也不会启动 QEMU。
+在仓库根目录使用 Python 3.11+。启动保护测试还需 C11 编译器（`cc`）。以下命令无需设备，也不会启动 QEMU。
 
 ```sh
 python3 -B tests/check.py
 python3 -B tests/test_audit.py
+python3 -B tests/test_boot_guard.py
 python3 -B ram/test_reader.py
 python3 -B ram/test_vm.py
 python3 -B tools/audit.py

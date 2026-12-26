@@ -1,8 +1,10 @@
-# OpenStick Fusion · Fusion3s
+# OpenStick Fusion · Fusion3s and Fusion2
 
 [中文](README_CN.md) · [Compatibility and usage](docs/debian-13-migration.md) · [Field report](reports/field-report.md) · [Offline build](docs/build.md) · [Community thread #106](https://github.com/OpenStick/OpenStick/issues/106)
 
-**Debian 13.8 arm64 runs on a standalone Snapdragon 410 (MSM8916) Wi-Fi stick.** This UFI001C-compatible unit has 2 GiB RAM, 32 GB eMMC and Wi-Fi only. It boots on wall power without a host computer. Only one unit has been tested.
+**Debian 13.8 arm64 runs on a standalone Snapdragon 410 (MSM8916) Wi-Fi stick.** This UFI001C-compatible unit has 2 GiB RAM, 32 GB eMMC and Wi-Fi only. Fusion3s is the default. Native Fusion2 provides a temporary fallback on the same root, so switching kernels cannot roll back data.
+
+**Boot guard update.** Both profiles now wait briefly for missing eMMC boot-area attributes. Startup continues only if `boot0` and `boot1` both report read-only in the same check. All four USB-powered boots on this one unit passed the updated guard. The standalone wall-power test predates the update. [Guard rules](rootfs/native/README.md) · [Test scope](reports/field-report.md)
 
 | Fusion3s | Configuration and verification |
 |---|---|
@@ -16,11 +18,12 @@
 
 ## Offline checks
 
-Run from the repository root with Python 3.11+. These commands require no device and do not launch QEMU.
+Run from the repository root with Python 3.11+. The boot guard test also needs a C11 compiler (`cc`). These commands require no device and do not launch QEMU.
 
 ```sh
 python3 -B tests/check.py
 python3 -B tests/test_audit.py
+python3 -B tests/test_boot_guard.py
 python3 -B ram/test_reader.py
 python3 -B ram/test_vm.py
 python3 -B tools/audit.py

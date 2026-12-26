@@ -11,6 +11,7 @@
 | [Root](../rootfs/README.md) | Native ext4 on p15 → `/` · Debian 13.8 arm64 · no loop |
 | [Volatile storage](../rootfs/native/run-fusionvolatile.mount) | 16 MiB tmpfs for selected rebuildable cache and heartbeat files / 仅供指定的可重建缓存和心跳文件 |
 | Network / 网络 | IPv4 + IPv6 policy routing · BBR + FQ by default · CAKE, WireGuard and nftables reject modules · USB NCM support |
+| [eMMC boot guard](../rootfs/native/README.md) | Fusion3s + native Fusion2 · both boot areas must report read-only in the same round before root mount / 挂载根分区前须同轮确认两个启动区均为只读 |
 | [BootOnce](../rootfs/native/README.md) | One-shot Fastboot request on clean reboot / 正常重启时一次性返回 Fastboot |
 
 [Build offline](build.md) with `--fusion3s` and compare [artifact fingerprints](../evidence/fusion3s.json). Kernel support alone does not configure network services. The native server initramfs can write during journal replay. Its templates omit device identity and filesystem identifiers. The RAM tools cannot replace it. [Recovery limits](recovery.md) · [Security](../SECURITY.md)

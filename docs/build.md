@@ -54,11 +54,16 @@ Compare [Fusion3s file hashes](../evidence/fusion3s.json). Changes to toolchains
 
 ## Offline checks and result interpretation · 离线检查与结果判读
 
-Run from the repository root with Python 3.11+ and assertions enabled. These five commands require no board, images or QEMU. The PTY test uses local pseudo-terminals.
+Run from the repository root with Python 3.11+ and assertions enabled. These six commands require no board, images or QEMU. The PTY test uses local pseudo-terminals.
+
+The [native boot guard](../rootfs/native/README.md) test uses a C11 compiler (`cc`) with synthetic system calls. It runs independently of the [QEMU guard cases](../evidence/boot-guard.tsv) and the 18 RAM cases. Building the kernel and RAM tools does not assemble or update the server initramfs.
+
+启动保护自检需要 C11 编译器（`cc`），使用模拟系统调用。它与 QEMU 启动保护验证、18 项 RAM 用例分别统计。内核和 RAM 工具构建不会生成或更新服务器 initramfs。
 
 ```sh
 python3 -B tests/check.py
 python3 -B tests/test_audit.py
+python3 -B tests/test_boot_guard.py
 python3 -B ram/test_reader.py
 python3 -B ram/test_vm.py
 python3 -B tools/audit.py

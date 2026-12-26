@@ -18,7 +18,7 @@ The reported geometry, specific software versions and uncommon board combination
 ## How to repeat the review
 
 1. Inspect the changes and retained notices against [provenance](../ACKNOWLEDGEMENTS.md) and the [license matrix](../LICENSE.md). Check public links and inspect raw strings, test fixtures, USB labels and comments. Never import a private repository's history.
-2. Run all five checks in the [README](../README.md). The audit uses an explicit file list, rejects unknown entries including ignored files, checks file types, and matches the [snapshot digests](../MANIFEST.sha256). Keep build outputs outside the checkout. A failed check prints locations for known files and withholds matched values.
+2. Run all six checks in the [README](../README.md). The audit uses an explicit file list, rejects unknown entries including ignored files, checks file types, and matches the [snapshot digests](../MANIFEST.sha256). Keep build outputs outside the checkout. A failed check prints locations for known files and withholds matched values.
 3. Review both staged content and every reachable commit, author and committer metadata, tags and remotes separately. Inspect an exported tree and repeat all checks there. The scanner skips the root Git directory. A digest list can detect drift against the reviewed snapshot. A person able to edit it can also change the files.
 4. Before updating the manifest review each changed file, confirm provenance and document any new paths. Recalculate SHA-256 over the reviewed files in sorted path order, excluding the manifest itself. Recheck the exported tree.
 

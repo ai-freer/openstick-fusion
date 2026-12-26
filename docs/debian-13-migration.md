@@ -1,8 +1,8 @@
-# Debian 13 on a Snapdragon 410 Wi-Fi stick · Fusion3s compatibility and usage
+# Debian 13 on a Snapdragon 410 Wi-Fi stick · Fusion3s and Fusion2 usage guide
 
 [中文](debian-13-migration.zh-CN.md) · [Field report](../reports/field-report.md) · [Build guide](build.md) · [OpenStick #106](https://github.com/OpenStick/OpenStick/issues/106)
 
-**Fusion3s boots Debian 13.8 arm64 on one UFI001C-compatible stick without a host computer.** This headless server runs Linux `6.18.71-ufi-fusion3s` and connects over Wi-Fi. You can rebuild the kernel and RAM tools offline. The repository has no complete system image or installer.
+**One UFI001C-compatible stick runs Debian 13.8 arm64.** Linux `6.18.71-ufi-fusion3s` is the default. Native Fusion2 can temporarily boot the same system. You can rebuild the kernel and RAM tools offline. The repository has no complete system image or installer.
 
 ## Will it work on my stick?
 
@@ -15,6 +15,20 @@ The [RAM tool profile](../ram/board.h) expects **61,071,360 logical sectors of 5
 The boot path on this unit is **LK1ST → p12 boot image → server initramfs → native ext4 on p15 → Debian**. The server mounts p15 directly at `/` without loop. Partition numbers apply only to this unit.
 
 The [kernel profile](fusion3s.md) retains Wi-Fi, USB, TUN and dual-stack policy routing. BBR and FQ are the defaults. WireGuard, CAKE and USB NCM were exercised in a VM and require configuration. Module signing remains disabled. See [security settings](../SECURITY.md).
+
+## What does `STOP=board-8` mean?
+
+Fusion3s and native Fusion2 check both eMMC hardware boot areas before mounting p15. The updated guard retries only when opening a previously unseen read-only attribute returns `ENOENT`. The two areas share up to 100 requested waits of 20 ms each, for at most 101 checks. The guard never changes write protection.
+
+The `ROCHECK` line in the server boot log reports the last check. On failure it appears before `STOP=board-8`.
+
+| Reading | Meaning |
+|---|---|
+| `try=2 boot0=RO boot1=RO` | Both areas passed on the second check. The line cannot tell which attribute was late |
+| `MISSING_TIMEOUT` | An attribute was still missing after all retries |
+| `WRITABLE`, `DISAPPEARED`, invalid data or I/O error | Boot stops immediately. Do not bypass the check |
+
+The change is in the [server initramfs](../rootfs/native/README.md). The kernel, root filesystem and RAM tools are unchanged. Rebuilding RAM images alone cannot update the server. The new guard was tested on USB power. The standalone wall-power test predates it.
 
 ## What can I do without Wi-Fi?
 
@@ -32,6 +46,6 @@ A native Fusion2 boot can use the same p15. Switching kernels cannot restore fil
 
 ## How do I verify the build?
 
-Follow the [offline build guide](build.md) with `--fusion3s` for the kernel, RAM tools and VM tests. The CLI still defaults to Fusion2. Compare [artifact fingerprints](../evidence/fusion3s.json) and look for `18/18` in the full suite. Stop here without an independent recovery path.
+Follow the [offline build guide](build.md) with `--fusion3s` for the kernel, RAM tools and VM tests. The CLI still defaults to Fusion2. Compare [artifact fingerprints](../evidence/fusion3s.json) and look for `18/18` in the RAM suite. Run `python3 -B tests/test_boot_guard.py` separately with a host C11 compiler. Stop here without an independent recovery path.
 
 [Original migration account](https://github.com/ai-freer/openstick-fusion/blob/71fd0bbc8cd07dfc5364b427b29d6363202b3d99/docs/debian-13-migration.md) · [Credits](../ACKNOWLEDGEMENTS.md) · OpenStick Fusion contributors · [CC BY 4.0](../LICENSE.md)

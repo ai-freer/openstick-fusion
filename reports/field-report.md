@@ -2,20 +2,23 @@
 
 [中文](field-report.zh-CN.md) · [Compatibility and usage](../docs/debian-13-migration.md) · [Evidence index](../evidence/README.md)
 
-**2026-12-27 · One physical unit.** A UFI001C-compatible stick (MSM8916, 2 GiB RAM, 32 GB eMMC, Wi-Fi only) now defaults to `6.18.71-ufi-fusion3s`. After a planned power change it booted on wall power without a host, with native ext4 on p15 as root. At inspection systemd reported `running` and zero failed units.
+**2026-12-27 · Four USB-powered boots passed the updated guard on one stick.** The UFI001C-compatible device has an MSM8916, 2 GiB RAM, 32 GB eMMC and Wi-Fi only. The default kernel is `6.18.71-ufi-fusion3s`. Native Fusion2 can temporarily boot the same ext4 root on p15. Switching kernels cannot roll back data.
 
 ## What worked on hardware?
 
-- **Boot and maintenance.** Fusion3s and a Fusion2 image adapted for native ext4 both booted the same p15 and returned to Fastboot on a one-shot request. Switching kernels cannot roll back data.
-- **Interrupted boot.** During the power change, a guard stopped a separate attempt before mounting the root. Automatic recovery after unexpected power loss, physical restoration and other boards remain unverified. There is insufficient long-term evidence to estimate availability.
+| Boot path after the update | Boots | Both boot areas confirmed read-only |
+|---|---:|---|
+| Temporary Fusion3s | 2 | First check on both boots |
+| Temporary native Fusion2 | 1 | Second check after one requested 20 ms wait |
+| Normal reboot to default Fusion3s | 1 | First check |
 
-## Boot timing update · 2026-12-27
+Both profiles returned to Fastboot on a one-shot request. The record cannot identify which attribute was late on Fusion2. A wall-powered cold boot has yet to be repeated with the new guard. Recovery after unexpected power loss, long-term availability, physical restoration and other boards remain unverified.
 
-The earlier stop was `board-8`. The previous guard sampled the two eMMC boot-area read-only attributes once and did not record the error. Delayed availability reproduces the stop in QEMU. The original cause remains unknown.
+**Before the update.** The stick booted on wall power without a host. At inspection systemd reported `running` and zero failed units. A separate attempt during the power change stopped at `board-8`. The previous guard recorded no error code. Delayed attributes reproduced the stop in QEMU, but the cause on hardware remains unknown.
 
-After the [guard update](../rootfs/native/README.md), four boots on USB power passed on rounds **1, 2, 1, 1** in order (temporary Fusion3s, temporary Fusion2, temporary Fusion3s, default Fusion3s). Fusion2 requested one 20 ms wait. The records cannot identify which attribute was late. Both profiles returned to Fastboot on request. The default remains Fusion3s with Fusion2 available for temporary fallback. The wall-power observation above predates this change. A wall-powered cold start, power loss and long-term operation with the new guard remain untested.
+## Boot guard verification
 
-[QEMU fault injection](../evidence/boot-guard.tsv) covered 20 cases per profile, including one previous-build control each. Both updated profiles also reached Debian in separate full boots with staggered attributes. These checks are separate from the RAM suite.
+The [updated guard](../rootfs/native/README.md) waits only for read-only attributes that have yet to appear. The `ROCHECK` line before `STOP=board-8` distinguishes timeouts, writable areas and read errors. [QEMU fault injection](../evidence/boot-guard.tsv) covered 20 cases per profile, including one previous-build control. For each updated profile, 5 cases passed the check and 14 stopped as expected. Each also completed a separate Debian VM boot with staggered attribute availability. The RAM cases below are counted separately.
 
 ## Offline verification
 
