@@ -2,23 +2,15 @@
 
 [中文](field-report.zh-CN.md) · [Compatibility and usage](../docs/debian-13-migration.md) · [Evidence index](../evidence/README.md)
 
-**2026-12-27 · Four USB-powered boots passed the updated guard on one stick.** The UFI001C-compatible device has an MSM8916, 2 GiB RAM, 32 GB eMMC and Wi-Fi only. The default kernel is `6.18.71-ufi-fusion3s`. Native Fusion2 can temporarily boot the same ext4 root on p15. Switching kernels cannot roll back data.
+**Fusion3s booted Debian 13.8 arm64 on a Snapdragon 410 (MSM8916) Wi-Fi stick without a host computer.** Linux `6.18.71-ufi-fusion3s` mounted native ext4 on p15 directly, without a loop device.
 
 ## What worked on hardware?
 
-| Boot path after the update | Boots | Both boot areas confirmed read-only |
-|---|---:|---|
-| Temporary Fusion3s | 2 | First check on both boots |
-| Temporary native Fusion2 | 1 | Second check after one requested 20 ms wait |
-| Normal reboot to default Fusion3s | 1 | First check |
+We tested one UFI001C-compatible stick with 2 GiB RAM, 32 GB eMMC and Wi-Fi only.
 
-Both profiles returned to Fastboot on a one-shot request. The record cannot identify which attribute was late on Fusion2. A wall-powered cold boot has yet to be repeated with the new guard. Recovery after unexpected power loss, long-term availability, physical restoration and other boards remain unverified.
-
-**Before the update.** The stick booted on wall power without a host. At inspection systemd reported `running` and zero failed units. A separate attempt during the power change stopped at `board-8`. The previous guard recorded no error code. Delayed attributes reproduced the stop in QEMU, but the cause on hardware remains unknown.
-
-## Boot guard verification
-
-The [updated guard](../rootfs/native/README.md) waits only for read-only attributes that have yet to appear. The `ROCHECK` line before `STOP=board-8` distinguishes timeouts, writable areas and read errors. [QEMU fault injection](../evidence/boot-guard.tsv) covered 20 cases per profile, including one previous-build control. For each updated profile, 5 cases passed the check and 14 stopped as expected. Each also completed a separate Debian VM boot with staggered attribute availability. The RAM cases below are counted separately.
+- **Standalone boot.** The stick booted on wall power. At inspection systemd reported `running` and zero failed units. This test predates the [December 27 update](#update-log).
+- **Maintenance and fallback.** Fusion3s and native Fusion2 both returned to Fastboot on a one-shot request. Native Fusion2 can temporarily boot the same p15. Switching kernels cannot roll back data.
+- **Still unverified.** Automatic recovery after unexpected power loss, long-term availability, bare-metal restore and other boards.
 
 ## Offline verification
 
@@ -40,3 +32,19 @@ Equal-sized virtual disks used the same cache policy, `noatime` and ordered jour
 **Native ext4 reduced block write volume by about 14.6% in this synthetic workload.** Daily writes on the stick and eMMC lifetime remain unknown.
 
 The 13 days of owner feedback, two wall-power samples and six storage readbacks in the [historical report](https://github.com/ai-freer/openstick-fusion/blob/71fd0bbc8cd07dfc5364b427b29d6363202b3d99/reports/field-report.md) all refer to Fusion2.
+
+## Update log
+
+**2026-12-27 · eMMC boot guard** — All four USB-powered boots on the same stick passed the updated check. We have yet to repeat the wall-powered cold boot with this change.
+
+| Boot path after the update | Boots | Both boot areas confirmed read-only |
+|---|---:|---|
+| Temporary Fusion3s | 2 | First check on both boots |
+| Temporary native Fusion2 | 1 | Second check after one requested 20 ms wait |
+| Normal reboot to default Fusion3s | 1 | First check |
+
+The record cannot identify which attribute was late on Fusion2. An earlier boot stopped at `board-8` without recording an error code. Delaying the attributes reproduced the stop in QEMU. The original hardware cause remains unknown.
+
+### Boot guard verification
+
+The [updated guard](../rootfs/native/README.md) waits only for read-only attributes that have yet to appear. The `ROCHECK` line before `STOP=board-8` distinguishes timeouts, writable areas and read errors. [QEMU fault injection](../evidence/boot-guard.tsv) covered 20 cases per profile, including one previous-build control. For each updated profile, 5 cases passed the check and 14 stopped as expected. Each also completed a separate Debian VM boot with staggered attribute availability. The RAM cases above are counted separately.
