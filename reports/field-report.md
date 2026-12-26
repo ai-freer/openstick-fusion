@@ -9,6 +9,14 @@
 - **Boot and maintenance.** Fusion3s and a Fusion2 image adapted for native ext4 both booted the same p15 and returned to Fastboot on a one-shot request. Switching kernels cannot roll back data.
 - **Interrupted boot.** During the power change, a guard stopped a separate attempt before mounting the root. Automatic recovery after unexpected power loss, physical restoration and other boards remain unverified. There is insufficient long-term evidence to estimate availability.
 
+## Boot timing update · 2026-12-27
+
+The earlier stop was `board-8`. The previous guard sampled the two eMMC boot-area read-only attributes once and did not record the error. Delayed availability reproduces the stop in QEMU. The original cause remains unknown.
+
+After the [guard update](../rootfs/native/README.md), four boots on USB power passed on rounds **1, 2, 1, 1** in order (temporary Fusion3s, temporary Fusion2, temporary Fusion3s, default Fusion3s). Fusion2 requested one 20 ms wait. The records cannot identify which attribute was late. Both profiles returned to Fastboot on request. The default remains Fusion3s with Fusion2 available for temporary fallback. The wall-power observation above predates this change. A wall-powered cold start, power loss and long-term operation with the new guard remain untested.
+
+[QEMU fault injection](../evidence/boot-guard.tsv) covered 20 cases per profile, including one previous-build control each. Both updated profiles also reached Debian in separate full boots with staggered attributes. These checks are separate from the RAM suite.
+
 ## Offline verification
 
 | Environment | Fusion3s result |

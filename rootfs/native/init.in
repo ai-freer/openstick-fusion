@@ -29,6 +29,7 @@ stop() {
  sync
  if grep -qE '^(/*dev/)?(mmcblk)' /proc/mounts;then safe=0;fi
  while :;do
+    if test -n "${board_info:-}";then note "$board_info";fi
     note "STOP=$phase UNMOUNTED=$safe"
     if test -d "$a";then touch "$a/stopped";fi
     sleep 2
@@ -47,6 +48,13 @@ cp /shutdown /tx /restart /arm-bootloader "$a/"
 chmod 700 "$a"/restart "$a"/arm-bootloader
 chmod 755 "$a"/bin/busybox "$a"/shutdown "$a"/tx
 phase=identity
+if board_info=$(/guard); then
+ note "$board_info"
+ board_info=
+else
+ phase="board-$?"
+ exit 1
+fi
 @IDENTITY@
 phase=bootargs
 case " $(cat /proc/cmdline) " in *" root="*|*" resume="*|*" init="*|*" systemd.run="*|*" rd.systemd.run="*|*" systemd.debug_shell"*|*" break "*|*" emergency "*|*" single "*)exit 1;;esac

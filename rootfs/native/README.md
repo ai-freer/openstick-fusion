@@ -2,10 +2,20 @@
 
 **For source review only.** These non-executable templates describe a machine-specific, writable server boot. They are incomplete by design. Do not run them on a workstation or copy them to a device. The kernel and RAM builds do not execute or install them.
 
-- [init.in](init.in) expects the matching kernel, a private board and disk identity check, an exact filesystem geometry and a private root identifier. The missing identity block must invoke the [guard](guard.c), select the verified medium and protect the other partitions. The template stops without the required private substitutions.
+- [init.in](init.in) expects the matching kernel, a private board and disk identity check, an exact filesystem geometry and a private root identifier. The [guard](guard.c) runs before the private identity block. That block must still select the verified medium and protect the other partitions. The template stops without the required private substitutions.
 - An ext4 journal needing replay can write during the first restricted mount. The unmounted volume is locked read-only for the offline filesystem check. A second mount with journal loading disabled checks the OS, module indexes and policy. Only after those checks does the normal read-write root start.
 - [run-fusionvolatile.mount](run-fusionvolatile.mount) is a bounded tmpfs unit. Applications must choose this location for expendable files. Persistent state belongs elsewhere.
 - [arm-bootloader.in](arm-bootloader.in) records a root-only, volatile request. [shutdown.in](shutdown.in) unmounts the old root and checks the marker and helper before consuming the request. [restart.c](restart.c) uses one fixed reboot target. [tx.c](tx.c) relays exit status. The RAM Diagnostics host reader does not implement the server status protocol.
+
+## eMMC boot areas · 启动区保护
+
+The two native server profiles check the sysfs `ro` attributes of boot0 and boot1 before mounting the root. The guard retries only an initial open returning `ENOENT` for an attribute it has never observed. Each retry checks both attributes again. The pair shares 100 requested sleeps of 20 ms, up to 101 checks. Scheduling and I/O affect elapsed time. Both reads must return exactly `1\n` in the same round. A writable value, disappearance after readiness, malformed data, another error or timeout stops the boot. The guard never changes write protection. This is a startup check only.
+
+`ROCHECK` reports the final round and both observed states. On failure the template repeats the diagnostic before `STOP=board-8`. A later successful round does not identify which attribute arrived late. Do not bypass the guard to force startup.
+
+两版均在挂载根分区前检查 boot0 和 boot1。只有从未就绪的属性在打开时返回 `ENOENT` 才能等待。每隔约 20 ms 重查两侧，合计最多等待 100 次。两者必须在同一轮精确返回 `1\n`。发现可写、就绪后消失、格式异常、其他错误或超时，立即停止启动。程序不会更改写保护，也不持续监测运行期状态。失败时请先查看 `STOP=board-8` 前的 `ROCHECK`。
+
+Run `python3 -B tests/test_boot_guard.py` at the repository root with a host C11 compiler (`cc`). This compiles the production check with synthetic system calls. It does not access a device. [Recorded QEMU cases](../../evidence/boot-guard.tsv) · [实测报告](../../reports/field-report.zh-CN.md)
 
 The template markers `@VERSION@`, `@IDENTITY@` and `@UUID@` must stay unresolved in this repository. No private substitution files, packaged checking tools, Debian image or physical partition writer are included. See [Fusion3s](../../docs/fusion3s.md).
 

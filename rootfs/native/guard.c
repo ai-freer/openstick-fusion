@@ -130,6 +130,61 @@ static int bind_one(void){
     }
     CLOSE(f);return n==0 && count==1 && put(G "/UDC",name);
 }
+// Only an initial ENOENT on open may be transient. Never change protection.
+#define BOOT0_RO SYS "boot0/ro"
+#define BOOT1_RO SYS "boot1/ro"
+#define RO_RETRIES 100
+#define RO_PAUSE_MS 20
+enum ro_state { RO_OK, RO_WAIT, RO_WRITABLE, RO_EMPTY, RO_INVALID,
+                RO_GONE, RO_OPEN_ERROR, RO_READ_ERROR, RO_CLOSE_ERROR };
+struct sample { enum ro_state state; long err; };
+static struct sample sample_ro(const char *path,int seen){
+    char b[8];
+    long fd=OPEN(path,0);
+    if(fd==-2)return (struct sample){seen?RO_GONE:RO_WAIT,0};
+    if(fd<0)return (struct sample){RO_OPEN_ERROR,-fd};
+    long n=READ(fd,b,sizeof b);
+    long rc=CLOSE(fd);
+    if(n<0)return (struct sample){RO_READ_ERROR,-n};
+    if(rc<0)return (struct sample){RO_CLOSE_ERROR,-rc};
+    if(n==0)return (struct sample){RO_EMPTY,0};
+    if(n==2 && b[1]=='\n'){
+        if(b[0]=='1')return (struct sample){RO_OK,0};
+        if(b[0]=='0')return (struct sample){RO_WRITABLE,0};
+    }
+    return (struct sample){RO_INVALID,0};
+}
+static void describe(struct sample s,int timeout){
+    switch(s.state){
+    case RO_OK:add("RO");break;
+    case RO_WAIT:add(timeout?"MISSING_TIMEOUT":"MISSING");break;
+    case RO_GONE:add("DISAPPEARED");break;
+    case RO_WRITABLE:add("WRITABLE");break;
+    case RO_EMPTY:add("EMPTY");break;
+    case RO_INVALID:add("INVALID");break;
+    case RO_OPEN_ERROR:add("OPEN_ERRNO_");num(s.err);break;
+    case RO_READ_ERROR:add("READ_ERRNO_");num(s.err);break;
+    case RO_CLOSE_ERROR:add("CLOSE_ERRNO_");num(s.err);break;
+    }
+}
+static int boot_readonly(void){
+    int seen0=0,seen1=0;
+    for(unsigned i=0;;i++){
+        struct sample a=sample_ro(BOOT0_RO,seen0),b=sample_ro(BOOT1_RO,seen1);
+        int ready=a.state==RO_OK && b.state==RO_OK;
+        if(!ready && a.state<=RO_WAIT && b.state<=RO_WAIT && i<RO_RETRIES){
+            seen0=a.state==RO_OK;seen1=b.state==RO_OK;
+            sleepms(RO_PAUSE_MS);
+            continue;
+        }
+        cursor=0;
+        add("ROCHECK try=");num(i+1);
+        add(" boot0=");describe(a,i==RO_RETRIES);
+        add(" boot1=");describe(b,i==RO_RETRIES);
+        add("\n");WRITE(1,report,cursor);
+        return ready;
+    }
+}
 static int run(void){
  if(!is("/proc/sys/kernel/osrelease",KERNEL_RELEASE)||
  !is(DT "/compatible","thwc,ufi001c")||
@@ -145,7 +200,7 @@ static int run(void){
  check_tables(fd);
  CLOSE(fd);
  if(!same(report,"GPT_primary=OK\r\nGPT_backup=OK\r\nGPT_pair=OK\r\nlayout_p11_p12_p14_p15=OK\r\n"))return 7;
- if(!is(SYS "boot0/ro","1")||!is(SYS "boot1/ro","1"))return 8;
+ if(!boot_readonly())return 8;
  for(int i=15*128;i<2048;i++)if(tbl[0][i])return 9;
  for(int j=1;j<=14;j++){
    byte *entry=tbl[0]+(j-1)*128;

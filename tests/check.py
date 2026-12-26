@@ -162,6 +162,31 @@ assert init.count("@IDENTITY@") == init.count("@UUID@") == 1
 assert "@VERSION@" in init and "@VERSION@" in read("rootfs/native/arm-bootloader.in")
 assert "size=16M" in read("rootfs/native/run-fusionvolatile.mount")
 assert init.index("phase=identity") < init.index("phase=replay") < init.index("phase=fsck") < init.index("phase=native-write")
+assert init.index("board_info=$(/guard)") < init.index("@IDENTITY@") < init.index("phase=replay")
+assert init.index('note "$board_info"') < init.index('note "STOP=')
+assert 'phase="board-$?"' in init
+guard = read("rootfs/native/guard.c")
+assert "if(!boot_readonly())return 8;" in guard and "force_ro" not in guard
+boot = list(csv.DictReader(read("evidence/boot-guard.tsv").splitlines(), delimiter="\t"))
+assert len(boot) == 20
+assert {r["case"] for r in boot} == set((
+    "old-late ready late0 late1 staggered slow missing0 missing1 missing-both writable0 "
+    "writable1 missing-writable flip gone empty short junk nul read-error open-error"
+).split())
+assert {r["case"] for r in boot if r["result"] == "accept"} == {"ready", "late0", "late1", "staggered", "slow"}
+for r in boot:
+    if r["case"] == "old-late":
+        assert r["guard"] == "previous" and r["result"] == "stop"
+        assert all(r[k] == "-" for k in ("boot0", "boot1", "fusion3s_round", "fusion2_round"))
+        continue
+    assert r["guard"] == "updated"
+    states = {r["boot0"], r["boot1"]}
+    assert r["result"] == ("accept" if states == {"RO"} else "stop")
+    for profile in ("fusion3s", "fusion2"):
+        n = int(r[profile + "_round"])
+        assert 1 <= n <= 101
+        if "MISSING_TIMEOUT" in states:
+            assert n == 101
 shutdown = read("rootfs/native/shutdown.in")
 assert shutdown.index("phase=mount-check") < shutdown.index("phase=consume") < shutdown.index("phase=restart2")
 io = list(csv.DictReader(read("evidence/native-io.tsv").splitlines(), delimiter="\t"))

@@ -4,7 +4,12 @@
 |---|---|
 | [Field report](../reports/field-report.md) · [实测报告](../reports/field-report.zh-CN.md) | One physical stick, wall power, startup and Fastboot / 单台实机的墙插启动与维护入口 |
 | [fusion3s.json](fusion3s.json) | Build sizes and SHA-256, RAM test counts, separate Debian VM results / 构建指纹、RAM 用例数和 Debian 虚拟机结果 |
+| [boot-guard.tsv](boot-guard.tsv) | 20 synthetic QEMU scenarios per profile, including the previous guard / 每版 20 项启动保护场景，含旧版对照 |
 | [native-io.tsv](native-io.tsv) | 20 synthetic guest runs, 10 per layout / 等容量虚拟盘，每种布局 10 轮 |
+
+The [native guard](../rootfs/native/README.md) table combines both profiles where outcomes matched. Round numbers are observations, not timing guarantees. The previous guard did not report a round or per-area states. Each run ends at the guard. The separate full Debian boots are described in the [field report](../reports/field-report.md).
+
+启动保护表合并了两版结果相同的场景。轮次是本次模拟观测值。旧版没有轮次和分区诊断，用短横线表示。表中测试止于保护检查，完整 Debian 启动另见[实测报告](../reports/field-report.zh-CN.md)。
 
 The I/O workload uses fresh disk copies, atomic state updates, replaceable cache, heartbeat writes and persistent logs. Counters include mount and unmount. They measure guest block I/O. No physical wear or lifetime measurement was made.
 

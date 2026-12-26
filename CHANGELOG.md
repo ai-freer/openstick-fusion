@@ -1,5 +1,10 @@
 # Changes · 变更
 
+## 2026-12-27 · Native boot guard / 原生启动保护
+
+- Fusion3s and native Fusion2 now [retry initial missing eMMC read-only attributes](rootfs/native/README.md) and report both states before a protected stop. The kernel, DTB, modules and RAM tools are unchanged.
+- 两版原生启动程序均为启动区只读属性迟到增加有限重试，并记录停止原因。无需更换内核和根文件系统。[实测范围](reports/field-report.zh-CN.md)
+
 ## Unreleased · Fusion3s
 
 - Added a selectable 6.18.71-ufi-fusion3s kernel, version-pinned RAM builds, VM tests and Diagnostics reader support. Fusion2 remains the CLI default.
