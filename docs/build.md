@@ -1,22 +1,10 @@
-# Rebuilding the experiment · 离线构建
+# Fusion3s · Offline build / 离线构建
 
 Use a fresh disposable workspace. No command below writes a device. Run the kernel build on **native ARM64 Linux** or in an ARM64 Linux VM. The RAM packaging and test host used here was **Apple Silicon macOS**. Move only the build outputs between these environments. The procedure ends at offline verification.
 
-## Select a profile · 选择版本
+**The examples below select [Fusion3s](fusion3s.md) explicitly.** Omitting `--fusion3s` selects Fusion2. Keep kernel, modules and RAM images on the same profile. The Diagnostics reader also accepts `--fusion3s`. The server uses a separate protocol and its boot image is outside this build.
 
-The examples in sections 1–3 below default to Fusion2. For the [Fusion3s profile](fusion3s.md), use the same pinned inputs and the following commands instead. Run the first line on ARM64 Linux and the remaining lines on the packaging host after transferring the matching artifacts. Use fresh output directories.
-
-```sh
-sh kernel/build.sh --fusion3s "$INPUTS" ../fusion3s-build
-K=../fusion3s-build/artifacts
-python3 -B ram/build.py --fusion3s "$K" ../fusion3s-ram
-python3 -B ram/verify.py --fusion3s "$K" ../fusion3s-ram
-python3 -B ram/vm.py --fusion3s ../fusion3s-ram --usb "$K"
-```
-
-Compare the [Fusion3s fingerprints](../evidence/fusion3s.json). The diagnostic reader also accepts `--fusion3s` to select the expected RAM report version. Never combine it with the VM's Helio control profile. The production server uses a separate status protocol.
-
-默认仍为 Fusion2。上面的 Fusion3s 命令要全程使用同一版本的内核、模块与 RAM 工具。第一行沿用下文第 2 节的 INPUTS 路径。两版的 DTB 相同，模块不可混装。原生服务器启动镜像不在此流程中。
+以下命令均以 Fusion3s 为目标。省略 `--fusion3s` 会选用 Fusion2。内核、模块与 RAM 镜像须配套，不能与 Helio 对照模式混用。原生服务器启动镜像不在此构建范围内。
 
 ## 1. Collect the three public inputs
 
@@ -37,26 +25,26 @@ From the repository root set INPUTS to the directory above. Use Python 3.11+ wit
 ```sh
 INPUTS="$HOME/fusion-inputs"
 python3 -B kernel/prepare.py "$INPUTS" ../delta-check
-JOBS=4 sh kernel/build.sh "$INPUTS" ../fusion-build
+JOBS=4 sh kernel/build.sh --fusion3s "$INPUTS" ../fusion3s-build
 ```
 
-The optional first command verifies both patch contexts and the combined diff. The second repeats preparation, runs olddefconfig with the final tested configuration, checks critical flags, builds Image, DTB and modules, and places results in `../fusion-build/artifacts`. A module tree must match its kernel. Do not install it into a different system. The three standalone modules are for TUN and virtual USB tests. Only tun.ko enters Diagnostics.
+The optional first command verifies both patch contexts and the combined diff. The second repeats preparation, runs olddefconfig with the final tested configuration, checks critical flags, builds Image, DTB and modules, and places results in `../fusion3s-build/artifacts`. A module tree must match its kernel. Do not install it into a different system. The three standalone modules are for TUN and virtual USB tests. Only tun.ko enters Diagnostics.
 
 ## 3. Package and verify RAM images
 
 On the Mac, point K to an artifact directory containing Image, board.dtb, tun.ko, dummy_hcd.ko and cdc-acm.ko. Install clang and an ELF-capable linker. Set LLD to ld.lld or use rust-lld from the Apple Silicon Rust toolchain. The packaging scripts use Python's standard library. No signing key or device is needed.
 
 ```sh
-K=../fusion-build/artifacts
-python3 -B ram/build.py "$K" ../fusion-ram
-python3 -B ram/verify.py "$K" ../fusion-ram
+K=../fusion3s-build/artifacts
+python3 -B ram/build.py --fusion3s "$K" ../fusion3s-ram
+python3 -B ram/verify.py --fusion3s "$K" ../fusion3s-ram
 python3 -B ram/test_reader.py
-python3 -B ram/vm.py ../fusion-ram --usb "$K"
+python3 -B ram/vm.py --fusion3s ../fusion3s-ram --usb "$K"
 ```
 
 Set QEMU to an ARM64 QEMU executable with HVF if it is outside the default Docker Desktop location. Tests use a virtual machine with no host network, disks or USB passthrough. The 2G case allocates 2 GiB. The Android v0 images retain a single DTB after the gzip stream. The header ID is the legacy Android format field. Use SHA-256 for file comparisons. The reader keeps the historical HELIO delimiters for serial compatibility.
 
-Compare [recorded file hashes](../evidence/build.json). Changes to toolchains or compression libraries can change the bytes. Do not interpret a valid header or guest boot as clearance for physical media.
+Compare [Fusion3s file hashes](../evidence/fusion3s.json). Changes to toolchains or compression libraries can change the bytes. Do not interpret a valid header or guest boot as clearance for physical media.
 
 ## 中文速查
 

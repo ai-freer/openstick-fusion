@@ -105,22 +105,11 @@ for r in samples:
     assert wall["observed_restarts"] == r["service_restarts"]
 probe = physical["later_probe"]
 assert probe == {"valid_fragments": [189, 218], "http_status": 405, "reachability_only": True}
-for suffix, days in [("", "13 days"), (".zh-CN", "13 天")]:
-    report = read(f"reports/field-report{suffix}.md")
-    for text in [days, fusion["release"], vm["debian"], lab["release"], "61,071,360", "2,025,456", "312.33",
-                 "17/17", "9008", "−51", "p12", "p14", "p15", f"HTTP {probe['http_status']}"]:
-        assert text in report, text
-    assert f"| {lab['modules']} | {fusion['modules']} |" in report
-    a, b = probe["valid_fragments"]
-    fragments = f"{a} 和 {b} 个有效分片" if suffix else f"{a} and {b} valid fragments"
-    assert fragments in report
-    comparison = ([("两项均失败", "两项均通过"), ("未暴露", "可见")] if suffix else
-                  [("Both failed", "Both passed"), ("Absent", "Present")])
-    for row in comparison:
-        assert f"| {row[0]} | {row[1]} |" in report
-    for r in samples:
-        for text in [f'{r["temp_max_mc"]//1000} °C', f'{r["wifi_station_s"]:,}', f'{r["mem_avail_kib"]:,} KiB']:
-            assert text in report, text
+# Historical sample values remain verifiable without repeating them in current reports.
+assert fusion["release"] == "6.18.71-ufi-fusion2"
+assert [r["mem_avail_kib"] for r in samples] == [1736700, 1741220]
+assert all(r["wifi_dbm"] == -51 for r in samples)
+assert samples[1]["uptime"] - samples[0]["uptime"] == 370
 
 expected = {"rescue": "DELIVERY WRONG WRITABLE BADBOOT ONE THREE USB_ONE USB_THREE",
             "diagnostics": "DELIVERY 2G GOOD PRIMARY SECONDARY MIXED LAYOUT BOUNDS SMALL USB_DIAG"}
@@ -177,10 +166,38 @@ shutdown = read("rootfs/native/shutdown.in")
 assert shutdown.index("phase=mount-check") < shutdown.index("phase=consume") < shutdown.index("phase=restart2")
 io = list(csv.DictReader(read("evidence/native-io.tsv").splitlines(), delimiter="\t"))
 assert len(io) == 20
+write_kib = {}
 for layout, medians in [("nested", [3380, 436, 222]), ("native", [2888, 234, 170])]:
     group = [r for r in io if r["layout"] == layout]
     assert {(int(r["batch"]), int(r["trial"])) for r in group} == {(b, i) for b in (1, 2) for i in range(1, 6)}
     assert [statistics.median(int(r[k]) for r in group) for k in ("total_kib", "write_ios", "flush_ios")] == medians
+    write_kib[layout] = medians[0]
+    row = f"| {medians[0]:,} KiB | {medians[1]} | {medians[2]} |"
+    for suffix in ("", ".zh-CN"):
+        assert row in read(f"reports/field-report{suffix}.md"), (suffix, layout)
+
+# Match both language editions to the current build, RAM matrix and synthetic data.
+reduction = 1 - write_kib["native"] / write_kib["nested"]
+cases = slim["ram_vm"]["rescue"] + slim["ram_vm"]["diagnostics"]
+for suffix, home in [("", "README.md"), (".zh-CN", "README_CN.md")]:
+    report = read(f"reports/field-report{suffix}.md")
+    guide = read(f"docs/debian-13-migration{suffix}.md")
+    for doc in (read(home), guide, report):
+        assert "Fusion3s" in doc.splitlines()[0] and slim["release"] in doc
+        assert vm["debian"] in doc and "p15" in doc and "Fastboot" in doc
+    assert "--fusion3s" in guide and f"{size // int(d['sector']):,}" in guide
+    for text in [f"{artifacts['Image']['bytes']:,}", str(slim["kernel_modules"]),
+                 f"{cases}/{cases}", f"{reduction:.1%}", "native-io.tsv", "fusion3s.json"]:
+        assert text in report, (suffix, text)
+    days = "13 天" if suffix else "13 days"
+    mentions = [line for line in report.splitlines() if days in line]
+    assert len(mentions) == 1 and "Fusion2" in mentions[0]
+
+build_guide = read("docs/build.md")
+for tool in ("kernel/build.sh", "ram/build.py", "ram/verify.py", "ram/vm.py"):
+    commands = [line for line in build_guide.splitlines() if tool in line.split()]
+    assert commands and all(f"{tool} --fusion3s " in line for line in commands), tool
+
 inputs = read("kernel/inputs.sha256").splitlines()
 assert len(inputs) == 3 and all(re.fullmatch(r"[0-9a-f]{64}  [\w.-]+", row) for row in inputs)
 for fake in [".".join(["192","0","2","1"]), ":".join(["2001","db8","","2"]),
