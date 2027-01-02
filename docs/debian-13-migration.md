@@ -40,6 +40,8 @@ Follow the [offline build guide](build.md) with `--fusion3s` for the kernel, RAM
 
 ## Update log
 
+**2027-01-03** — USB serial close can delay shutdown without a host reader. An optional pstore build did not reliably retain console logs on this unit. [Field results](../reports/field-report.md#update-log)
+
 **2026-12-27 · eMMC boot guard** — The two boot-area attributes can appear at different times. The guard now waits briefly and proceeds only when both report read-only in the same round.
 
 ### What does `STOP=board-8` mean?

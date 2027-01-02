@@ -20,12 +20,13 @@
 
 ## 离线自检
 
-在仓库根目录使用 Python 3.11+。启动保护测试还需 C11 编译器（`cc`）。以下命令无需设备，也不会启动 QEMU。
+在仓库根目录使用 Python 3.11+。启动保护和原生辅助程序测试还需 C11 编译器（`cc`）。以下命令无需设备，也不会启动 QEMU。
 
 ```sh
 python3 -B tests/check.py
 python3 -B tests/test_audit.py
 python3 -B tests/test_boot_guard.py
+python3 -B tests/test_native.py
 python3 -B ram/test_reader.py
 python3 -B ram/test_vm.py
 python3 -B tools/audit.py
@@ -34,5 +35,7 @@ python3 -B tools/audit.py
 独立社区项目，源码可见。工具采用 MITNC-1.0（MIT + NO CLAUDE），板级 DTS 采用 GPL-2.0-only，原创文档采用 CC BY 4.0。[分组件许可](LICENSE.md) · [致谢](ACKNOWLEDGEMENTS.md) · [实验安全配置](SECURITY.md) · [审计](docs/audit.md) · [反馈](CONTRIBUTING.md)
 
 ## 更新记录
+
+**2027-01-03 · USB 关机与日志留存** — 一台 Fusion3s 样机在 USB 串口无人接收时，状态服务已能在 1 秒内停止。另行构建的可选内核启用了 pstore Console，两次普通重启测试均未取回新的 Console 日志。[实测与局限](reports/field-report.zh-CN.md#更新记录)
 
 **2026-12-27 · eMMC 启动保护**　Fusion3s 和原生 Fusion2 会短暂等待尚未出现的启动区只读属性，仍要求两个启动区在同一轮均为只读。更新后 4 次 USB 供电启动均通过检查，墙插启动记录来自更新前。[状态判读](docs/debian-13-migration.zh-CN.md#更新记录) · [验证结果](reports/field-report.zh-CN.md#更新记录) · [全部变更](CHANGELOG.md)

@@ -1,5 +1,12 @@
 # Changes · 变更
 
+## 2027-01-03 · Fusion3s shutdown and diagnostics / 关机与诊断
+
+- Added an explicit close path for [native USB reports](rootfs/native/README.md) and a separate FD 3 helper. The PM8916 reboot watchdog accepted 120 seconds on the test unit. Runtime watchdog and panic reboot stayed off.
+- Added an [optional console build](docs/build.md) without changing the baseline configurations. The kernel passed a virtual-machine control. One physical board failed the [retention checks](reports/field-report.md#update-log).
+- 原生 USB 报告增加显式关闭路径，并提供独立的 FD 3 关闭助手。样机的 PM8916 重启看门狗接受 120 秒参数，运行期看门狗与 panic 自动重启保持关闭。
+- 提供可选的 Console 构建，基线配置不变。同一内核在虚拟机中能留存测试标记，[实机留存检查](reports/field-report.zh-CN.md#更新记录)未通过。
+
 ## 2026-12-27 · Native boot guard / 原生启动保护
 
 - Fusion3s and native Fusion2 now [retry initial missing eMMC read-only attributes](rootfs/native/README.md) and report both states before a protected stop. The kernel, DTB, modules and RAM tools are unchanged.

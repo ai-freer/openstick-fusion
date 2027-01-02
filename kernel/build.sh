@@ -8,7 +8,13 @@ if [ "${1:-}" = --fusion3s ]; then
     profile=fusion3s
     shift
 fi
-[ "$#" = 2 ] || { echo 'Usage: sh kernel/build.sh [--fusion3s] INPUTS NEW_DIRECTORY' >&2; exit 2; }
+console=no
+if [ "${1:-}" = --pstore-console ]; then
+    [ "$profile" = fusion3s ] || { echo 'Console requires --fusion3s' >&2; exit 2; }
+    console=yes
+    shift
+fi
+[ "$#" = 2 ] || { echo 'Usage: sh kernel/build.sh [--fusion3s [--pstore-console]] INPUTS NEW_DIRECTORY' >&2; exit 2; }
 [ "$(uname -sm)" = "Linux aarch64" ] || exit 2
 here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 inputs=$(CDPATH='' cd -- "$1" && pwd)
@@ -27,11 +33,21 @@ for name in main.c smd.c txrx.c; do
     cp "$work/delta/$name" "drivers/net/wireless/ath/wcn36xx/$name"
 done
 if [ "$profile" = fusion3s ]; then
-    cp "$here/fusion3s.config" .config
+    if [ "$console" = yes ]; then
+        export KBUILD_BUILD_TIMESTAMP='2027-01-02 00:00:00 UTC' KBUILD_BUILD_VERSION=2-console-lab
+        sed 's/^# CONFIG_PSTORE_CONSOLE is not set$/CONFIG_PSTORE_CONSOLE=y/' "$here/fusion3s.config" > .config
+    else
+        cp "$here/fusion3s.config" .config
+    fi
 else
     cp "$here/fusion.config" .config
 fi
 make olddefconfig
+if [ "$console" = yes ]; then
+    grep -qx 'CONFIG_PSTORE_CONSOLE=y' .config
+    grep -qx 'CONFIG_PSTORE_RAM=y' .config
+    grep -qx 'CONFIG_PANIC_TIMEOUT=0' .config
+fi
 test "$(make -s kernelrelease)" = "6.18.71-ufi-$profile"
 if [ "$profile" = fusion3s ]; then
     for f in CC_OPTIMIZE_FOR_SIZE USB_CONFIGFS_NCM VIRTIO_BLK VIRTIO_MMIO NET_SCH_FQ TCP_CONG_BBR QCOM_TSENS SECURITY_LANDLOCK SYN_COOKIES QCOM_SPMI_VADC; do

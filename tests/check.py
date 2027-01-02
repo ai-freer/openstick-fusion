@@ -32,7 +32,8 @@ for name in FILES:
         offset = int(lines[0].startswith("#!"))
         prefix = "//" if name.endswith((".c", ".h")) else "#"
         assert lines[offset] == f"{prefix} SPDX-License-Identifier: LicenseRef-MITNC-1.0", name
-        assert lines[offset+1] == f"{prefix} Copyright (c) 2026 OpenStick Fusion contributors", name
+        year = 2027 if name == "tests/test_native.py" else 2026
+        assert lines[offset+1] == f"{prefix} Copyright (c) {year} OpenStick Fusion contributors", name
     if name.endswith(".py"):
         ast.parse(read(name))
     if name.endswith(".md"):

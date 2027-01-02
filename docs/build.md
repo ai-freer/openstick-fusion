@@ -81,3 +81,17 @@ The full VM command in section 3 must finish with `SUMMARY passed=18/18 rescue=8
 | 3 | Strict profile mismatch | 严格模式下诊断字段不符 |
 
 完整虚拟机测试需核对 18 项及两组计数。未带 USB 参数时默认 15 项。空选、参数冲突和缺少 USB 模块文件会在启动前退出，模块版本在准备 USB 用例时检查。串口接收器不属于离线测试。默认输出可能包含存储故障。自动化判定应使用 `--strict`，等待存储就绪的总时限为 24 秒。即使字段通过，也不能据此确认实物身份、可刷写性或恢复能力。
+
+## Update log · 更新记录
+
+### 2027-01-03 · Optional Fusion3s pstore console / 可选 Console 实验
+
+Use a fresh output directory and the same pinned inputs. The default build and historical fingerprints stay unchanged.
+
+```sh
+sh kernel/build.sh --fusion3s --pstore-console "$INPUTS" "$WORK/console"
+```
+
+Set `WORK` to an existing scratch directory first. The only intended Kconfig change is `CONFIG_PSTORE_CONSOLE=y`. The build marks `uname -v` with `#2-console-lab` and keeps `uname -r` unchanged. Compare the generated config and every module before considering reuse. Keep the two output directories separate. The baseline [fingerprints](../evidence/fusion3s.json) describe the original build. An enabled backend and a returned marker alone do not prove [log integrity](../reports/field-report.md#update-log). Console logs in RAM and on disk may contain sensitive data. Keep them private.
+
+先把 `WORK` 指向已有的临时工作目录，使用同一组输入及独立的新输出目录。预期仅启用 `CONFIG_PSTORE_CONSOLE=y`。`uname -v` 标记为 `#2-console-lab`，`uname -r` 不变。复用模块前须比较输出配置和每个模块。基线构建及历史摘要保持不变。后端注册成功和找回标记都不能单独证明[日志完整](../reports/field-report.zh-CN.md#更新记录)。RAM 和磁盘上的日志可能包含敏感信息，请勿公开。

@@ -35,6 +35,16 @@ The 13 days of owner feedback, two wall-power samples and six storage readbacks 
 
 ## Update log
 
+### 2027-01-03 · USB serial close and restart diagnostics
+
+On the same USB-powered Fusion3s stick, an idle host could leave bytes queued on the gadget serial port. The service was in Linux 6.18.71 `gs_close` during shutdown. That path can wait 15 seconds on the last close even with nonblocking writes. Each final notification can encounter its own wait. The historical delay after the journal stopped was not timed per notification.
+
+With the [updated helpers](../rootfs/native/README.md) and status sender, three stops with a nonempty queue took 0.26–0.28 seconds, down from about 16 seconds in a separate run. Three test notifications took 0.62 seconds total without a reader. With a reader, all three arrived in order. A reboot with the host attached and no reader took 23.7 seconds from the command to SSH access with a new boot ID. The shutdown timeout was unchanged.
+
+The PM8916 watchdog exposed a range of 1–127 seconds. The hardware watchdog rejected the system manager’s ten-minute request during reboot. After setting `RebootWatchdogSec=120s`, both shutdown stages reported a two-minute hardware timeout. This only covers the reboot phase. No hang was induced.
+
+A separate [console build](../docs/build.md) retained the same kernel release and matched all 164 installed modules byte for byte. Three QEMU warm restarts with a synthetic initramfs recovered their markers. On hardware, a marker survived one Fastboot round trip, but portions of the recovered text differed from the original journal. Neither a normal restart with the default cold policy nor one requesting warm reset yielded a fresh console record. Three further Fastboot trials, one per memory location including the baseline, also yielded none. Each input was confirmed in the prior boot's journal. Crash capture remains unreliable on this board. The results do not establish a physical RAM fault. No panic, watchdog reset or power loss was tested.
+
 **2026-12-27 · eMMC boot guard** — All four USB-powered boots on the same stick passed the updated check. We have yet to repeat the wall-powered cold boot with this change.
 
 | Boot path after the update | Boots | Both boot areas confirmed read-only |

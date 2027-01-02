@@ -20,12 +20,13 @@ In a [synthetic VM comparison](reports/field-report.md), native ext4 reduced med
 
 ## Offline checks
 
-Run from the repository root with Python 3.11+. The boot guard test also needs a C11 compiler (`cc`). These commands require no device and do not launch QEMU.
+Run from the repository root with Python 3.11+. The boot guard and native helper tests also need a C11 compiler (`cc`). These commands require no device and do not launch QEMU.
 
 ```sh
 python3 -B tests/check.py
 python3 -B tests/test_audit.py
 python3 -B tests/test_boot_guard.py
+python3 -B tests/test_native.py
 python3 -B ram/test_reader.py
 python3 -B ram/test_vm.py
 python3 -B tools/audit.py
@@ -34,5 +35,7 @@ python3 -B tools/audit.py
 Independent, source-available community project. Tools use MITNC-1.0 (MIT + NO CLAUDE), the board DTS uses GPL-2.0-only and original documentation uses CC BY 4.0. [Licenses](LICENSE.md) · [Credits](ACKNOWLEDGEMENTS.md) · [Lab security settings](SECURITY.md) · [Audit](docs/audit.md) · [Feedback](CONTRIBUTING.md)
 
 ## Update log
+
+**2027-01-03 · USB shutdown and console retention** — On one Fusion3s unit, the status service stopped in under a second with an unread USB serial port. A separate opt-in kernel build enabled the pstore console. Neither of two normal reboot tests recovered a new console log. [Measurements and limits](reports/field-report.md#update-log)
 
 **2026-12-27 · eMMC boot guard** — Fusion3s and native Fusion2 now wait briefly for late boot-area attributes. Both areas must still report read-only in the same round. Four USB-powered boots passed the updated check. The wall-power test predates this change. [Status codes](docs/debian-13-migration.md#update-log) · [Test results](reports/field-report.md#update-log) · [All changes](CHANGELOG.md)
